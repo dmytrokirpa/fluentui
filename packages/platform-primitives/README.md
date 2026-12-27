@@ -97,23 +97,31 @@ First version with support, from `@mdn/browser-compat-data` 8.1.14 (December 202
 | Interest invokers (tooltip)          | 142          | no      | no     |
 | `focusgroup` (menu, tabs)            | 150          | no      | no     |
 
-Popover and dialog can rely on all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari:
+Popover and dialog work in all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari. Install
+`@microsoft/focusgroup-polyfill`, `interestfor` and `dialog-closedby-polyfill`, and load the ones a browser needs:
 
 ```ts
-import { getMissingFeatures } from '@fluentui/platform-primitives/core';
+import { loadPolyfills } from '@fluentui/platform-primitives/polyfills';
 
-const missing = getMissingFeatures(window);
-if (missing.includes('focusgroup')) {
-  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
-  polyfillBodyAndObserve();
-}
-if (missing.includes('interest-invokers')) {
-  await import('interestfor');
-}
+await loadPolyfills(window);
 ```
 
-**The primitives have only been tested in Chromium, without polyfills.** Verifying the combination with polyfills in
-Firefox and Safari is the first thing to do before building on this.
+Call it after hydration on server-rendered pages, for example in an effect, because polyfills write attributes to the
+document. It also works around the focusgroup polyfill ignoring groups that are hidden at first, such as every menu.
+
+There is no polyfill here for the Popover API, invoker commands and anchor positioning. `getMissingFeatures(window)`
+reports if a browser lacks them.
+
+The behavior of all primitives was checked in React, Solid and FAST in these browsers:
+
+| Browser                     | Polyfills                                | Checked by             |
+| --------------------------- | ---------------------------------------- | ---------------------- |
+| Chromium 159                | none                                     | `e2e`                  |
+| Chromium 159                | focusgroup, native support turned off    | `e2e`                  |
+| Firefox 162 (Linux)         | focusgroup, interestfor                  | WebDriver, not in repo |
+| WebKitGTK 2.52 (not Safari) | focusgroup, interestfor, dialog-closedby | WebDriver, not in repo |
+
+Safari itself, touch input and screen readers have not been tested with the polyfills.
 
 ## Limitations
 

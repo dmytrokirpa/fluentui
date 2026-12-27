@@ -1,4 +1,5 @@
 import { defineAll } from '../../src/fast/index';
+import { ready } from '../ready';
 
 const query = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const log = (message: string) => (query('output').textContent = message);
@@ -18,4 +19,4 @@ query('#open').addEventListener('click', () => {
   query<HTMLElement & { open: boolean }>('#controlled').open = true;
 });
 
-document.documentElement.dataset.ready = '';
+ready();

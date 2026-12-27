@@ -29,7 +29,8 @@ export const tooltip = definePrimitive<TooltipOptions>()({
         };
       },
       style: ({ options: { delay } }): Record<string, string> =>
-        delay === undefined ? {} : { 'interest-delay': `${delay}ms` },
+        // The `interestfor` polyfill reads the custom property.
+        delay === undefined ? {} : { 'interest-delay': `${delay}ms`, '--interest-delay': `${delay}ms` },
     },
     surface: {
       ...openableSurface,

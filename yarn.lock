@@ -3311,16 +3311,27 @@ __metadata:
     "@fluentui/tokens": "npm:*"
     "@solidjs/babel-plugin": "npm:2.0.5"
     "@solidjs/web": "npm:2.0.5"
+    dialog-closedby-polyfill: "npm:1.4.1"
+    interestfor: "npm:1.0.14"
     solid-js: "npm:2.0.5"
   peerDependencies:
     "@microsoft/fast-element": ^3.0.0
+    "@microsoft/focusgroup-polyfill": ^1.5.0
     "@solidjs/web": ^2.0.0
-    react: ">=18.0.0 <20.0.0"
+    dialog-closedby-polyfill: ^1.4.1
+    interestfor: ^1.0.14
+    react: ^19.0.0
     solid-js: ^2.0.0
   peerDependenciesMeta:
     "@microsoft/fast-element":
       optional: true
+    "@microsoft/focusgroup-polyfill":
+      optional: true
     "@solidjs/web":
+      optional: true
+    dialog-closedby-polyfill:
+      optional: true
+    interestfor:
       optional: true
     react:
       optional: true
@@ -16817,6 +16828,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dialog-closedby-polyfill@npm:1.4.1":
+  version: 1.4.1
+  resolution: "dialog-closedby-polyfill@npm:1.4.1"
+  checksum: 10c0/ec05368024cabe762684fb9a377430f66f028dfd1a39c0756450b9e50b882c51a2c2b8c3a31e3edcbe23500feb58c40a2e57f68cc406bfef72b32d1e973a6a8f
+  languageName: node
+  linkType: hard
+
 "diff-match-patch@npm:1.0.5":
   version: 1.0.5
   resolution: "diff-match-patch@npm:1.0.5"
@@ -21207,6 +21225,13 @@ __metadata:
   dependencies:
     kind-of: "npm:^6.0.2"
   checksum: 10c0/4a7ca641927d24b5f0fabbad48ed940cffa840d6cfa07b6bc475593f6e0679b4d30ec1714de289cb17b10214a36e6bdccc257262a1163e33741425e5d311e8d1
+  languageName: node
+  linkType: hard
+
+"interestfor@npm:1.0.14":
+  version: 1.0.14
+  resolution: "interestfor@npm:1.0.14"
+  checksum: 10c0/c3b0fc4e4dd2b872d6308f8a418742759ca507278ba958f83d60cb1b67464c03fe0a338b0ca1815fbf73b6643fca1baac0fc0c52fa201fab69eee4acf19dd28f
   languageName: node
   linkType: hard
 

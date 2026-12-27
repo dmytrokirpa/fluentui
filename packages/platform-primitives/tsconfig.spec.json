@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["./e2e/**/*.ts", "./playground/**/*.ts", "./playground/**/*.tsx", "./*.ts"]
+  "include": ["./src/polyfills/*.d.ts", "./e2e/**/*.ts", "./playground/**/*.ts", "./playground/**/*.tsx", "./*.ts"]
 }

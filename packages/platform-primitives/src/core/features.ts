@@ -3,11 +3,12 @@ export type PlatformFeature =
   | 'invoker-commands'
   | 'interest-invokers'
   | 'anchor-positioning'
-  | 'focusgroup';
+  | 'focusgroup'
+  | 'dialog-closedby';
 
 /** Lists the features used by the primitives that a browser lacks, to load polyfills only where they are needed. */
 export function getMissingFeatures(targetWindow: Window & typeof globalThis): PlatformFeature[] {
-  const { HTMLElement, HTMLButtonElement, CSS } = targetWindow;
+  const { HTMLElement, HTMLButtonElement, HTMLDialogElement, CSS } = targetWindow;
 
   const support: Record<PlatformFeature, boolean> = {
     popover: 'popover' in HTMLElement.prototype,
@@ -15,6 +16,7 @@ export function getMissingFeatures(targetWindow: Window & typeof globalThis): Pl
     'interest-invokers': 'interestForElement' in HTMLButtonElement.prototype,
     'anchor-positioning': CSS.supports('position-area', 'block-end'),
     focusgroup: 'focusGroup' in HTMLElement.prototype,
+    'dialog-closedby': 'closedBy' in HTMLDialogElement.prototype,
   };
 
   return (Object.keys(support) as PlatformFeature[]).filter(feature => !support[feature]);
