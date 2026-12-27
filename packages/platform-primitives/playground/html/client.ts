@@ -16,6 +16,13 @@ query('#edit').addEventListener('click', event => {
   }
 });
 query('[role="tablist"]').addEventListener('valuechange', event => log(`tab ${(event as CustomEvent).detail.value}`));
+query<HTMLFormElement>('form').addEventListener('submit', event => {
+  event.preventDefault();
+  log(new URLSearchParams(new FormData(event.currentTarget as HTMLFormElement) as never).toString());
+});
+query('[data-part="combobox-control"]').addEventListener('valuechange', event =>
+  log(`food ${(event as CustomEvent).detail.value}`),
+);
 query('#open').addEventListener('click', () => {
   const source = query('[commandfor="controlled"]');
   (query('#controlled').showPopover as (options: { source: HTMLElement }) => void)({ source });

@@ -1,3 +1,5 @@
+export { combobox } from './combobox';
+export type { ComboboxOptionProps, ComboboxOptions, ComboboxState } from './combobox';
 export { createInstance, definePrimitive, partId, renderPart } from './definePrimitive';
 export type { PrimitiveInstance, RenderedPart } from './definePrimitive';
 export { dialog } from './dialog';

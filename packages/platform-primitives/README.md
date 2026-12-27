@@ -18,6 +18,7 @@ interaction and its state**, and a primitive is mostly a function from options t
 | Placement, flipping, RTL                                | CSS anchor positioning, with the invoker as implicit anchor |
 | Arrow keys, Home/End, a single tab stop                 | `focusgroup`                                                |
 | Tab selection, closing a menu on Tab, controlled `open` | This package, because the platform has no answer            |
+| Filtering, active option and value of a combobox        | This package. The popup itself is a popover                 |
 
 This has consequences that are covered by the tests:
 
@@ -33,7 +34,7 @@ This has consequences that are covered by the tests:
 | `/core`            | The primitives: attributes, CSS declarations and the few event handlers. No framework, no DOM setup |
 | `/react`, `/solid` | Components that render the parts of a primitive                                                     |
 | `/fast`            | Custom elements that add the attributes to the native elements inside of them                       |
-| `/html`            | Event delegation for hand-written markup, only used by menus and tabs                               |
+| `/html`            | Event delegation for hand-written markup, only used by menus, tabs and comboboxes                   |
 | `/structure`       | CSS that is part of the behavior, generated from the core                                           |
 | `/fluent.css`      | Optional Fluent look, the same file for all targets                                                 |
 | `/polyfills`       | See [browser support](#browser-support)                                                             |
@@ -42,11 +43,12 @@ Behavior is fixed or added once, in the core, and the same tests run against eve
 possible: the core only describes attributes, styles and handlers, it never creates elements or decides when to render.
 
 Add the string returned by `createStructureCss()` from `/structure` to the page with every target. It places surfaces in
-plain HTML, stops the page behind a dialog from scrolling, and shows all tab panels if JavaScript is disabled.
+plain HTML, stops the page behind a dialog from scrolling, shows all tab panels if JavaScript is disabled, and
+makes surfaces ignore clicks during an exit transition.
 
 ## Usage
 
-Included are `popover`, `dialog`, `tooltip`, `menu` and `tabs`. The React and Solid components have the same API:
+Included are `popover`, `dialog`, `tooltip`, `menu`, `tabs` and [`combobox`](#combobox). The React and Solid components have the same API:
 
 ```tsx
 import { Popover, PopoverTrigger, PopoverSurface, PopoverClose } from '@fluentui/platform-primitives/react'; // or /solid
@@ -80,7 +82,7 @@ shadow template of another element. `popover` and `hidden` avoid a flash of cont
 ### HTML, CSS and optional JavaScript
 
 `yarn nx run platform-primitives:build-html` writes files for pages without a bundler to `dist/html`. `platform.css`
-(1.8 kB gzipped) contains the structure, the look and the tokens it uses:
+(2.2 kB gzipped) contains the structure, the look and the tokens it uses:
 
 ```html
 <link rel="stylesheet" href="platform.css" />
@@ -104,17 +106,49 @@ shadow template of another element. `popover` and `hidden` avoid a flash of cont
 The markup is what the core would render, `playground/html.html` has an example of each primitive. Ids and all other
 attributes belong to the author. Use the events of the platform, such as `toggle`.
 
-`<script type="module" src="platform.js"></script>` (3.4 kB gzipped) is optional. There is nothing to initialize, and
+`<script type="module" src="platform.js"></script>` (5.1 kB gzipped) is optional. There is nothing to initialize, and
 content may be added at any time:
 
 |                          | CSS only                                                          | With `platform.js`                          |
 | ------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
 | Popover, dialog, tooltip | Complete                                                          | Adds polyfills where they are needed        |
 | Menu                     | Opens, closes, arrow keys. Stays open when Tab moves focus out    | Complete, arrow keys on the trigger open it |
+| Combobox                 | A text field                                                      | Complete, fires `valuechange`               |
 | Tabs                     | Don't switch. All panels are shown if the browser has scripts off | Complete, fires `valuechange`               |
 
 "CSS only" is limited to browsers with native support, see [browser support](#browser-support). With a bundler, call
 `install(document)` from `/html` instead. It also accepts a shadow root.
+
+### Combobox
+
+A text field with suggestions, for a single value:
+
+```tsx
+<Combobox defaultValue="mango" onValueChange={(event, data) => console.log(data.value)}>
+  <ComboboxControl>
+    <ComboboxInput aria-label="Food" defaultValue="Mango" />
+    <ComboboxTrigger>▾</ComboboxTrigger>
+  </ComboboxControl>
+  <ComboboxSurface>
+    <ComboboxListbox aria-label="Foods">
+      <ComboboxOption value="apple">Apple</ComboboxOption>
+      <ComboboxOption value="mango">Mango</ComboboxOption>
+    </ComboboxListbox>
+    <ComboboxEmpty>No results</ComboboxEmpty>
+  </ComboboxSurface>
+  <ComboboxField name="food" />
+</Combobox>
+```
+
+- Focus stays in the input. Its text belongs to the browser and is not an option of the primitive, so typing never waits
+  for a framework. Listen to `input` events to read it. `defaultValue` on the input only matters for the markup from the
+  server, later it is derived from the selected option.
+- Options are matched by their text, or `data-label` if it is set, ignoring case and diacritics. `filter` is `contains`
+  (default), `starts-with` or `none`, for options that you filter or load yourself.
+- Text that matches no option is reverted on blur. `freeform` accepts it as the value.
+- `ComboboxField` submits the value with a form, and `reset` restores the first one.
+- The list flips to the other side of the input, and shrinks if it fits on neither, instead of covering it.
+- In plain HTML the options are `data-filter` and `data-freeform` on the control, which contains all other parts.
 
 ### Defining a primitive
 
@@ -154,7 +188,7 @@ First version with support, from `@mdn/browser-compat-data` 8.1.14 (December 202
 | Interest invokers (tooltip)          | 142          | no      | no     |
 | `focusgroup` (menu, tabs)            | 150          | no      | no     |
 
-Popover and dialog work in all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari. Install
+Popover, dialog and combobox work in all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari. Install
 `@microsoft/focusgroup-polyfill`, `interestfor` and `dialog-closedby-polyfill`, and load the ones a browser needs:
 
 ```ts
@@ -188,6 +222,9 @@ Safari itself, touch input and screen readers have not been tested with the poly
 - `interestfor` only works on buttons and links. Tooltips for other elements are not possible.
 - Closed surfaces are always in the document. That is what makes them work without JavaScript, but it adds up on pages
   with many of them, e.g. a menu per table row. Share one surface between several triggers there.
+- Comboboxes have no multiple selection, groups are only visual, and long lists are not virtualized. Each change of the
+  active option renders all options, which took one to two frames for 1000 of them.
+- Before hydration a combobox is a text field. What was typed until then is kept, but only matched afterwards.
 - Menus have no submenus, checkable items or typeahead yet.
 - FAST pages without JavaScript are not interactive, as the attributes are added when the elements are defined.
 

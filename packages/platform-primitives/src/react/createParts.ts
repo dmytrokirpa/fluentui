@@ -40,7 +40,7 @@ interface ContextValue extends RenderContext<unknown, unknown> {
 }
 
 /** Attributes known to React under a different name. */
-const reactNames: Record<string, string> = { tabindex: 'tabIndex' };
+const reactNames: Record<string, string> = { autocomplete: 'autoComplete', tabindex: 'tabIndex' };
 
 const toReactProps = (attributes: object) =>
   Object.fromEntries(Object.entries(attributes).map(([name, value]) => [reactNames[name] ?? name, value]));
@@ -48,7 +48,7 @@ const toReactProps = (attributes: object) =>
 const toReactStyle = (style: Style): React.CSSProperties =>
   Object.fromEntries(
     Object.entries(style).map(([name, value]) => [
-      name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+      name.startsWith('--') ? name : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
       value,
     ]),
   );

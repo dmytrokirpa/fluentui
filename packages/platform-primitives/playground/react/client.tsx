@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { ready } from '../ready';
 import { App } from './App';
 
@@ -11,11 +11,19 @@ const Hydrated = ({ children }: { children: React.ReactNode }) => {
   return children;
 };
 
-hydrateRoot(
-  document.getElementById('root')!,
+const root = document.getElementById('root')!;
+const page = (
   <React.StrictMode>
     <Hydrated>
       <App />
     </Hydrated>
-  </React.StrictMode>,
+  </React.StrictMode>
 );
+
+// Add `?client` to the URL to render the page without the markup from the server.
+if (new URLSearchParams(location.search).has('client')) {
+  root.replaceChildren();
+  createRoot(root).render(page);
+} else {
+  hydrateRoot(root, page);
+}

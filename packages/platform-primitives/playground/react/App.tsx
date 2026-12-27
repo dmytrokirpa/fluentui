@@ -1,5 +1,14 @@
 import * as React from 'react';
 import {
+  Combobox,
+  ComboboxControl,
+  ComboboxEmpty,
+  ComboboxField,
+  ComboboxInput,
+  ComboboxListbox,
+  ComboboxOption,
+  ComboboxSurface,
+  ComboboxTrigger,
   Dialog,
   DialogClose,
   DialogDescription,
@@ -23,9 +32,19 @@ import {
   TooltipTrigger,
 } from '../../src/react/index';
 
+const foods = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'creme', label: 'Crème brûlée' },
+  { value: 'mango', label: 'Mango' },
+  { value: 'pineapple', label: 'Pineapple' },
+];
+
 export const App = (): React.ReactElement => {
   const [open, setOpen] = React.useState(false);
   const [locked, setLocked] = React.useState(true);
+  const [city, setCity] = React.useState('Oslo');
   const [log, setLog] = React.useState('none');
 
   return (
@@ -83,6 +102,47 @@ export const App = (): React.ReactElement => {
         <TabPanel value="two">Panel two</TabPanel>
         <TabPanel value="three">Panel three</TabPanel>
       </Tabs>
+
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          setLog(new URLSearchParams(new FormData(event.currentTarget) as never).toString());
+        }}
+      >
+        <Combobox defaultValue="banana" onValueChange={(_, data) => setLog(`food ${data.value}`)}>
+          <ComboboxControl>
+            <ComboboxInput aria-label="Food" defaultValue="Banana" />
+            <ComboboxTrigger>▾</ComboboxTrigger>
+          </ComboboxControl>
+          <ComboboxSurface>
+            <ComboboxListbox aria-label="Foods">
+              {foods.map(food => (
+                <ComboboxOption key={food.value} value={food.value} aria-disabled={food.value === 'cherry'}>
+                  {food.label}
+                </ComboboxOption>
+              ))}
+            </ComboboxListbox>
+            <ComboboxEmpty>No results</ComboboxEmpty>
+          </ComboboxSurface>
+          <ComboboxField name="food" />
+        </Combobox>
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">
+          Reset
+        </button>
+      </form>
+
+      <Combobox value={city} freeform onValueChange={(_, data) => data.value !== 'Paris' && setCity(data.value)}>
+        <ComboboxControl>
+          <ComboboxInput aria-label="City" />
+        </ComboboxControl>
+        <ComboboxSurface>
+          <ComboboxListbox aria-label="Cities">
+            <ComboboxOption value="Oslo">Oslo</ComboboxOption>
+            <ComboboxOption value="Paris">Paris</ComboboxOption>
+          </ComboboxListbox>
+        </ComboboxSurface>
+      </Combobox>
 
       <output>{log}</output>
     </main>

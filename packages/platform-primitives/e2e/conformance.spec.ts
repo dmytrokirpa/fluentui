@@ -228,5 +228,191 @@ for (const framework of ['react', 'solid', 'fast', 'html']) {
       await tab('One').click();
       await expect(page.getByRole('tabpanel')).toHaveText('Panel one');
     });
+
+    test('combobox: filters and selects with the keyboard', async ({ page }) => {
+      const input = page.getByRole('combobox', { name: 'Food' });
+      const option = page.getByRole('option');
+      await expect(input).toHaveValue('Banana');
+      expect(await accessibleProperties(page, input)).toMatchObject({ expanded: false, autocomplete: 'list' });
+
+      await input.focus();
+      await expect(page.getByRole('listbox')).toBeHidden();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('listbox', { name: 'Foods' })).toBeVisible();
+      await expect(option).toHaveCount(6);
+      await expect(page.getByRole('option', { selected: true })).toHaveText('Banana');
+      await expect(input).toBeFocused();
+      await expect(input).toHaveAttribute('aria-expanded', 'true');
+
+      const active = page.locator('[data-active]');
+      const expectActive = async (text: string) => {
+        await expect(active).toHaveText(text);
+        await expect(input).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+        // Resolves the reference.
+        const properties = await accessibleProperties(page, input);
+        expect(properties).toHaveProperty('activedescendant');
+      };
+      await expectActive('Banana');
+      // Skips the disabled option.
+      await page.keyboard.press('ArrowDown');
+      await expectActive('Crème brûlée');
+      await page.keyboard.press('PageDown');
+      await expectActive('Pineapple');
+
+      await input.fill('app');
+      await expect(option).toHaveText(['Apple', 'Pineapple']);
+      await expectActive('Apple');
+      await page.keyboard.press('ArrowDown');
+      await expectActive('Pineapple');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('listbox')).toBeHidden();
+      await expect(input).toHaveValue('Pineapple');
+      await expect(input).not.toHaveAttribute('aria-activedescendant');
+      // Selecting does not submit the form.
+      await expect(page.locator('output')).toHaveText('food pineapple');
+
+      await page.keyboard.press('Enter');
+      await expect(page.locator('output')).toHaveText('food=pineapple');
+
+      // All options are available again. Diacritics are ignored.
+      await page.keyboard.press('Alt+ArrowDown');
+      await expect(option).toHaveCount(6);
+      await input.fill('creme b');
+      await page.keyboard.press('Tab');
+      await expect(input).toHaveValue('Crème brûlée');
+      await expect(button(page, 'Submit')).toBeFocused();
+    });
+
+    test('combobox: reverts or clears text that matches no option', async ({ page }) => {
+      const input = page.getByRole('combobox', { name: 'Food' });
+      const value = page.locator('input[name="food"]');
+
+      await input.fill('xyz');
+      await expect(page.getByRole('option')).toHaveCount(0);
+      await expect(page.getByRole('status').filter({ hasText: 'No results' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('status').filter({ hasText: 'No results' })).toBeHidden();
+      await expect(input).toBeFocused();
+      await button(page, 'Submit').focus();
+      await expect(input).toHaveValue('Banana');
+      await expect(value).toHaveValue('banana');
+      await expect(page.locator('output')).toHaveText('none');
+
+      await input.fill('');
+      await button(page, 'Submit').focus();
+      await expect(input).toHaveValue('');
+      await expect(value).toHaveValue('');
+      const foods = page.locator('[data-part="combobox-listbox"]').first();
+      await expect(foods.locator('[aria-selected="true"]')).toHaveCount(0);
+
+      await input.fill('mango');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Enter');
+      await expect(value).toHaveValue('mango');
+      await expect(input).toHaveValue('Mango');
+
+      await button(page, 'Reset').click();
+      await expect(input).toHaveValue('Banana');
+      await expect(value).toHaveValue('banana');
+      await button(page, 'Submit').click();
+      await expect(page.locator('output')).toHaveText('food=banana');
+    });
+
+    test('combobox: is anchored to the control and works with the mouse', async ({ page }) => {
+      const input = page.getByRole('combobox', { name: 'Food' });
+      const control = page.locator('[data-part="combobox-control"]').first();
+      const trigger = control.locator('[data-part="combobox-trigger"]');
+      const content = page.locator('[data-part="combobox-surface"]').first();
+
+      await trigger.click();
+      await expect(content).toBeVisible();
+      await expect(input).toBeFocused();
+      const [anchor, target] = [await box(control), await box(content)];
+      expect(target.y).toBeCloseTo(anchor.y + anchor.height, 0);
+      expect(target.x).toBeCloseTo(anchor.x, 0);
+      expect(target.width).toBeGreaterThanOrEqual(anchor.width - 1);
+
+      await trigger.click();
+      await expect(content).toBeHidden();
+      await input.click();
+      await expect(content).toBeVisible();
+      await input.click();
+      await expect(content).toBeHidden();
+      await input.click();
+
+      await page.getByRole('option', { name: 'Cherry' }).click({ force: true });
+      await expect(content).toBeVisible();
+      await expect(input).toHaveValue('Banana');
+      await page.getByRole('option', { name: 'Mango' }).click();
+      await expect(content).toBeHidden();
+      await expect(input).toHaveValue('Mango');
+      await expect(input).toBeFocused();
+
+      await input.click();
+      await page.mouse.click(5, 5);
+      await expect(content).toBeHidden();
+    });
+
+    test('combobox: the list shrinks to not cover the input', async ({ page }) => {
+      const input = page.getByRole('combobox', { name: 'Food' });
+      const content = page.locator('[data-part="combobox-surface"]').first();
+      const anchor = await box(page.locator('[data-part="combobox-control"]').first());
+
+      // More space below, then more above.
+      for (const [height, below] of [
+        [Math.round(anchor.y + anchor.height + 100), true],
+        [Math.round(anchor.y + anchor.height + 20), false],
+      ] as const) {
+        await page.setViewportSize({ width: 1280, height });
+        // Without enough space above the second case has no solution.
+        await page.locator('main').evaluate(main => (main.style.paddingBlock = '150px 1000px'));
+        await input.evaluate((element, top) => {
+          element.scrollIntoView({ block: 'start' });
+          window.scrollBy(0, -top);
+        }, anchor.y);
+        await input.click();
+        await expect(content).toBeVisible();
+        const [control, list] = [await box(page.locator('[data-part="combobox-control"]').first()), await box(content)];
+        const message = JSON.stringify({ height, control, list });
+        expect(list.height, message).toBeGreaterThanOrEqual(80);
+        expect(list.y >= control.y + control.height - 1, message).toBe(below);
+        expect(list.y + list.height <= control.y + 1, message).toBe(!below);
+        expect(list.y, message).toBeGreaterThanOrEqual(0);
+        expect(list.y + list.height, message).toBeLessThanOrEqual(height);
+        await page.keyboard.press('Escape');
+        await expect(content).toBeHidden();
+      }
+    });
+
+    test('surfaces ignore clicks while they fade out', async ({ page }) => {
+      const input = page.getByRole('combobox', { name: 'Food' });
+      await input.click();
+      await expect(page.locator('[data-part="combobox-surface"]').first()).toHaveCSS('opacity', '1');
+      const { x, y } = await box(page.getByRole('option', { name: 'Mango' }));
+      await page.keyboard.press('Escape');
+      await page.mouse.click(x + 5, y + 5);
+      await expect(input).toHaveValue('Banana');
+    });
+
+    if (framework === 'react' || framework === 'solid') {
+      test('combobox: controlled value and free text', async ({ page }) => {
+        const input = page.getByRole('combobox', { name: 'City' });
+        await expect(input).toHaveValue('Oslo');
+
+        // Vetoed by the page.
+        await input.click();
+        await page.getByRole('option', { name: 'Paris' }).click();
+        await expect(input).toHaveValue('Oslo');
+
+        await input.fill('Lima');
+        await expect(input).toHaveValue('Lima');
+        await page.keyboard.press('Tab');
+        await expect(input).toHaveValue('Lima');
+        await input.click();
+        await expect(page.getByRole('option', { selected: true })).toHaveCount(0);
+        await page.getByRole('option', { name: 'Oslo' }).click();
+        await expect(input).toHaveValue('Oslo');
+      });
+    }
   });
 }

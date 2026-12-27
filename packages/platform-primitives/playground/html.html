@@ -134,6 +134,62 @@
         </div>
       </div>
 
+      <form>
+        <div data-part="combobox-control">
+          <input
+            type="text"
+            data-part="combobox-input"
+            role="combobox"
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="foods"
+            aria-label="Food"
+            value="Banana"
+          />
+          <button type="button" data-part="combobox-trigger" tabindex="-1" aria-hidden="true">▾</button>
+          <div id="foods-surface" data-part="combobox-surface" popover="auto">
+            <div id="foods" data-part="combobox-listbox" role="listbox" aria-label="Foods">
+              <div id="food-apple" data-part="combobox-option" role="option" aria-selected="false" data-value="apple">
+                Apple
+              </div>
+              <div id="food-banana" data-part="combobox-option" role="option" aria-selected="true" data-value="banana">
+                Banana
+              </div>
+              <div
+                id="food-cherry"
+                data-part="combobox-option"
+                role="option"
+                aria-selected="false"
+                data-value="cherry"
+                aria-disabled="true"
+              >
+                Cherry
+              </div>
+              <div id="food-creme" data-part="combobox-option" role="option" aria-selected="false" data-value="creme">
+                Crème brûlée
+              </div>
+              <div id="food-mango" data-part="combobox-option" role="option" aria-selected="false" data-value="mango">
+                Mango
+              </div>
+              <div
+                id="food-pineapple"
+                data-part="combobox-option"
+                role="option"
+                aria-selected="false"
+                data-value="pineapple"
+              >
+                Pineapple
+              </div>
+            </div>
+            <div data-part="combobox-empty" role="status" hidden>No results</div>
+          </div>
+          <input type="hidden" data-part="combobox-field" name="food" value="banana" />
+        </div>
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">Reset</button>
+      </form>
+
       <output>none</output>
     </main>
     <script type="module" src="./html/client.ts"></script>

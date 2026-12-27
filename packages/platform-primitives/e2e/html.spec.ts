@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dialog, menu, popover, renderPart, tabs, tooltip, type AnyPrimitive } from '../src/core/index';
+import { combobox, dialog, menu, popover, renderPart, tabs, tooltip, type AnyPrimitive } from '../src/core/index';
 
 const activeElement = (page: Page) => page.locator('*:focus');
 
@@ -13,16 +13,20 @@ test.describe('html', () => {
     const elements = await page.locator('main [data-part]:not([data-part="button"])').evaluateAll(parts =>
       parts.map(element => ({
         tag: element.localName,
-        value: element.getAttribute('aria-controls') ?? element.id,
+        value: element.dataset.value ?? element.getAttribute('aria-controls') ?? element.id,
         attributes: Object.fromEntries(Array.from(element.attributes, ({ name, value }) => [name, value])),
       })),
     );
-    expect(elements).toHaveLength(25);
+    expect(elements).toHaveLength(38);
 
     for (const { tag, value, attributes } of elements) {
       const [name, part] = attributes['data-part'].split('-');
-      const definition = ({ dialog, menu, popover, tabs, tooltip } as Record<string, AnyPrimitive>)[name];
-      const context = { id: '', options: { value: 'two' }, state: {} };
+      const definition = ({ combobox, dialog, menu, popover, tabs, tooltip } as Record<string, AnyPrimitive>)[name];
+      const context = {
+        id: '',
+        options: { value: name === 'combobox' ? 'banana' : 'two' },
+        state: definition.state({}),
+      };
       const { defaults, owned } = renderPart(definition, part, context, { value });
 
       expect(tag).toBe(definition.parts[part].tag);
@@ -30,7 +34,7 @@ test.describe('html', () => {
         const message = `${attribute} of ${name}-${part} "${value}"`;
         if (expected === undefined) {
           expect(attributes, message).not.toHaveProperty(attribute);
-        } else if (String(expected).startsWith('-')) {
+        } else if (/^-[a-z]/.test(String(expected))) {
           // Ids are up to the author. References have to exist.
           if (attribute !== 'id') {
             await expect(page.locator(`[id="${attributes[attribute]}"]`), message).toHaveCount(1);
@@ -44,10 +48,15 @@ test.describe('html', () => {
 
   test('surfaces are placed like the ones with inline styles', async ({ page }) => {
     const properties = ['position-area', 'position-try-fallbacks', 'margin-block', 'margin-inline', 'inset'];
-    for (const definition of [popover, menu, tooltip]) {
+    for (const definition of [popover, menu, tooltip, combobox] as AnyPrimitive[]) {
       for (const position of [undefined, 'above', 'below', 'before', 'after'] as const) {
         for (const align of [undefined, 'start', 'center', 'end'] as const) {
-          const { style } = renderPart(definition, 'surface', { id: '', options: { position, align }, state: {} }, {});
+          const { style } = renderPart(
+            definition,
+            'surface',
+            { id: '', options: { position, align }, state: definition.state({}) },
+            {},
+          );
           const [fromStylesheet, inline] = await page.evaluate(
             ([part, data, declarations, names]) =>
               [data, {}].map(dataset => {
@@ -102,6 +111,34 @@ test.describe('html', () => {
     await page.getByRole('tab', { name: 'Four' }).click();
     await expect(page.getByRole('tabpanel')).toHaveText('Panel 4');
     await expect(page.getByRole('tab', { selected: true })).toHaveText('Four');
+  });
+
+  test('comboboxes: free text, a different filter and options that are added later', async ({ page }) => {
+    await page.locator('[data-part="combobox-control"]').evaluate((control: HTMLElement) => {
+      control.dataset.freeform = '';
+      control.dataset.filter = 'starts-with';
+      control
+        .querySelector('[role="listbox"]')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<div data-part="combobox-option" role="option" aria-selected="false" data-value="apricot">Apricot</div>',
+        );
+    });
+    const input = page.getByRole('combobox', { name: 'Food' });
+    const value = page.locator('input[name="food"]');
+
+    await input.fill('ap');
+    await expect(page.getByRole('option')).toHaveText(['Apple', 'Apricot']);
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await input.press('ArrowUp');
+    await input.press('Enter');
+    await expect(value).toHaveValue('apricot');
+    await expect(page.getByRole('option', { includeHidden: true, selected: true })).toHaveText('Apricot');
+
+    await input.fill('Toast');
+    await input.press('Tab');
+    await expect(input).toHaveValue('Toast');
+    await expect(value).toHaveValue('Toast');
   });
 
   test('works with changes made by other scripts and leaves other attributes alone', async ({ page }) => {

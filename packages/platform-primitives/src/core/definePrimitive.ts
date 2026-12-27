@@ -35,6 +35,10 @@ const ownedAttributes = [
   'hidden',
   'focusgroupstart',
   'aria-selected',
+  'aria-expanded',
+  'aria-activedescendant',
+  'data-active',
+  'value',
   'aria-controls',
 ];
 
@@ -95,6 +99,7 @@ export function createInstance<D extends AnyPrimitive>(
   let connected = false;
   const listeners = new Set<() => void>();
   const bound = new Map<HTMLElement, string>();
+  const cleanups = new Map<HTMLElement, () => void>();
 
   const ctx: Context = {
     id,
@@ -117,6 +122,17 @@ export function createInstance<D extends AnyPrimitive>(
         .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)),
   };
 
+  const mount = (element: HTMLElement, part: string) => {
+    const cleanup = definition.parts[part].mount?.(element, ctx);
+    if (cleanup) {
+      cleanups.set(element, cleanup);
+    }
+  };
+  const unmount = (element: HTMLElement) => {
+    cleanups.get(element)?.();
+    cleanups.delete(element);
+  };
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -131,7 +147,7 @@ export function createInstance<D extends AnyPrimitive>(
       }
     },
     bind(part, element, getProps) {
-      const { on = {}, mount } = definition.parts[part];
+      const { on = {} } = definition.parts[part];
       const controller = new AbortController();
 
       bound.set(element, part);
@@ -139,19 +155,21 @@ export function createInstance<D extends AnyPrimitive>(
         element.addEventListener(type, event => handler(event, ctx, getProps()), { signal: controller.signal });
       }
       if (connected) {
-        mount?.(element, ctx);
+        mount(element, part);
       }
 
       return () => {
         controller.abort();
+        unmount(element);
         bound.delete(element);
       };
     },
     connect() {
       connected = true;
-      bound.forEach((part, element) => definition.parts[part].mount?.(element, ctx));
+      bound.forEach((part, element) => mount(element, part));
       return () => {
         connected = false;
+        bound.forEach((_part, element) => unmount(element));
       };
     },
   };

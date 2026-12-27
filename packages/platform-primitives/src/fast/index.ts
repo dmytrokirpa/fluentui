@@ -1,4 +1,4 @@
-import { dialog, menu, popover, tabs, tooltip } from '../core/index';
+import { combobox, dialog, menu, popover, tabs, tooltip } from '../core/index';
 import { createElement, defineElement } from './createElement';
 
 export { createElement, defineElement };
@@ -9,6 +9,7 @@ export const DialogElement = /* @__PURE__ */ createElement(dialog);
 export const TooltipElement = /* @__PURE__ */ createElement(tooltip);
 export const MenuElement = /* @__PURE__ */ createElement(menu);
 export const TabsElement = /* @__PURE__ */ createElement(tabs);
+export const ComboboxElement = /* @__PURE__ */ createElement(combobox);
 
 /** Registers all elements as `<prefix-popover>`, `<prefix-dialog>`, ... */
 export async function defineAll(options: { prefix?: string; registry?: CustomElementRegistry } = {}): Promise<void> {
@@ -19,6 +20,7 @@ export async function defineAll(options: { prefix?: string; registry?: CustomEle
     tooltip: TooltipElement,
     menu: MenuElement,
     tabs: TabsElement,
+    combobox: ComboboxElement,
   };
 
   await Promise.all(

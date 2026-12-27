@@ -1,4 +1,12 @@
-import { createInstance, menu, renderPart, tabs, type AnyPrimitive, type PrimitiveInstance } from '../core/index';
+import {
+  combobox,
+  createInstance,
+  menu,
+  renderPart,
+  tabs,
+  type AnyPrimitive,
+  type PrimitiveInstance,
+} from '../core/index';
 
 type Root = Document | ShadowRoot;
 
@@ -7,11 +15,11 @@ interface Enhancement {
   /** Part that identifies an instance. Other parts are inside of it, or related to it by id references. */
   root: string;
   /** Reads the options from the markup. */
-  options(root: HTMLElement, render: (previous: object, next: object) => void): object;
+  options(root: HTMLElement): Record<string, unknown>;
 }
 
-const selectedTab = (list: HTMLElement) =>
-  list.querySelector('[aria-selected="true"]')?.getAttribute('aria-controls') ?? undefined;
+const query = (root: HTMLElement, selector: string) => root.querySelector<HTMLElement>(selector) ?? undefined;
+const isOptionSet = (value: string | undefined) => value !== undefined && value !== 'false';
 
 /** The other primitives consist of nothing but attributes. */
 const enhancements: Enhancement[] = [
@@ -19,30 +27,44 @@ const enhancements: Enhancement[] = [
   {
     definition: tabs,
     root: 'list',
-    options(list, render) {
-      const options = { value: selectedTab(list), activation: list.dataset.activation };
-      return {
-        ...options,
-        onValueChange(_event: Event, detail: { value: string }) {
-          render(options, { ...options, ...detail });
-          const { CustomEvent } = list.ownerDocument.defaultView!;
-          list.dispatchEvent(new CustomEvent('valuechange', { bubbles: true, detail }));
-        },
-      };
-    },
+    options: list => ({
+      value: query(list, '[aria-selected="true"]')?.getAttribute('aria-controls') ?? undefined,
+      activation: list.dataset.activation,
+    }),
+  },
+  {
+    definition: combobox,
+    root: 'control',
+    options: control => ({
+      value:
+        query(control, '[data-part="combobox-field"]')?.getAttribute('value') ??
+        query(control, '[aria-selected="true"]')?.dataset.value,
+      filter: control.dataset.filter,
+      freeform: isOptionSet(control.dataset.freeform),
+    }),
   },
 ];
 
 /** A tab and its panel are associated by the id of the panel. */
-const partProps = (element: HTMLElement) => ({ value: element.getAttribute('aria-controls') ?? element.id });
+const partProps = (element: HTMLElement) => ({
+  value: element.dataset.value ?? element.getAttribute('aria-controls') ?? element.id,
+});
 
-function enhance({ definition, root: rootPart, options }: Enhancement, tree: Root, signal: AbortSignal) {
+interface Group {
+  instance: PrimitiveInstance<AnyPrimitive>;
+  /** What the markup reflects. */
+  rendered: { options: Record<string, unknown>; state: object };
+  parts: Map<HTMLElement, () => void>;
+}
+
+let count = 0;
+
+function enhance({ definition, root: rootPart, options: readOptions }: Enhancement, tree: Root, signal: AbortSignal) {
   const partSelector = `[data-part^='${definition.name}-']`;
   const rootSelector = `[data-part='${definition.name}-${rootPart}']`;
   const partName = (element: HTMLElement) => element.dataset.part!.slice(definition.name.length + 1);
 
-  const instances = new WeakMap<HTMLElement, PrimitiveInstance<AnyPrimitive>>();
-  const bound = new WeakMap<HTMLElement, Map<HTMLElement, () => void>>();
+  const groups = new WeakMap<HTMLElement, Group>();
 
   /** An explicit reference wins, e.g. for the trigger of a surface that is nested in another one. */
   const findRoot = (part: HTMLElement): HTMLElement | null => {
@@ -62,30 +84,54 @@ function enhance({ definition, root: rootPart, options }: Enhancement, tree: Roo
   };
 
   /** Only writes attributes that depend on the change, everything else belongs to the author. */
-  const render = (root: HTMLElement, previousOptions: object, nextOptions: object) => {
+  const render = (root: HTMLElement, group: Group, change: Partial<Group['rendered']>) => {
+    const contexts = [group.rendered, { ...group.rendered, ...change }];
+    group.rendered = contexts[1];
+
     for (const element of findParts(root)) {
-      const [previous, next] = [previousOptions, nextOptions].map(
-        current =>
-          renderPart(definition, partName(element), { id: '', options: current, state: {} }, partProps(element)).owned,
+      const [previous, next] = contexts.map(
+        context => renderPart(definition, partName(element), { id: '', ...context }, partProps(element)).owned,
       );
       for (const [name, value] of Object.entries(next)) {
+        if (value === previous[name]) {
+          continue;
+        }
         if (value === undefined) {
           element.removeAttribute(name);
-        } else if (value !== previous[name]) {
+        } else {
           element.setAttribute(name, value === true ? '' : String(value));
         }
       }
     }
   };
 
-  /** The document is the only state: read it again for every event, it may have been changed since. */
+  const createGroup = (root: HTMLElement): Group => {
+    const options = {
+      ...readOptions(root),
+      onValueChange(_event: Event, detail: { value: string }) {
+        render(root, group, { options: { ...group.rendered.options, ...detail } });
+        instance.setOptions(group.rendered.options);
+        const { CustomEvent } = root.ownerDocument.defaultView!;
+        root.dispatchEvent(new CustomEvent('valuechange', { bubbles: true, detail }));
+      },
+    };
+    const instance = createInstance(definition, root.id || `${definition.name}-${++count}`, options, {
+      mirrored: true,
+    });
+    const group: Group = { instance, rendered: { options, state: instance.getState() }, parts: new Map() };
+    signal.addEventListener(
+      'abort',
+      instance.subscribe(() => render(root, group, { state: instance.getState() })),
+    );
+    signal.addEventListener('abort', instance.connect());
+    groups.set(root, group);
+    return group;
+  };
+
+  /** The document is the source of truth: read it again for every event, it may have been changed since. */
   const sync = (root: HTMLElement) => {
-    const currentOptions = options(root, (previous, next) => render(root, previous, next));
-    const instance = instances.get(root) ?? createInstance(definition, root.id, currentOptions);
-    const parts = bound.get(root) ?? new Map<HTMLElement, () => void>();
-    instances.set(root, instance);
-    bound.set(root, parts);
-    instance.setOptions(currentOptions);
+    const group = groups.get(root) ?? createGroup(root);
+    const { instance, parts } = group;
 
     const elements = findParts(root);
     parts.forEach((dispose, element) => {
@@ -101,6 +147,9 @@ function enhance({ definition, root: rootPart, options }: Enhancement, tree: Roo
         parts.set(element, dispose);
       }
     });
+
+    group.rendered = { ...group.rendered, options: { ...group.rendered.options, ...readOptions(root) } };
+    instance.setOptions(group.rendered.options);
   };
 
   // Listeners that are added while an event is captured are still called when it arrives at its target.
@@ -118,8 +167,8 @@ function enhance({ definition, root: rootPart, options }: Enhancement, tree: Roo
 }
 
 /**
- * Adds the behavior that HTML does not provide to the menus and tabs in a document or shadow root, including ones that
- * are added later. Returns a function that removes it.
+ * Adds the behavior that HTML does not provide to the menus, tabs and comboboxes in a document or shadow root,
+ * including ones that are added later. Returns a function that removes it.
  */
 export function install(root: Root): () => void {
   const controller = new AbortController();

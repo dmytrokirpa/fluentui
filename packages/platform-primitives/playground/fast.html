@@ -57,6 +57,29 @@
         <div data-part="tabs-panel" data-value="three" hidden>Panel three</div>
       </platform-tabs>
 
+      <form>
+        <platform-combobox id="food" value="banana">
+          <div data-part="combobox-control">
+            <input data-part="combobox-input" aria-label="Food" value="Banana" />
+            <button data-part="combobox-trigger">▾</button>
+          </div>
+          <div data-part="combobox-surface" popover>
+            <div data-part="combobox-listbox" aria-label="Foods">
+              <div data-part="combobox-option" data-value="apple">Apple</div>
+              <div data-part="combobox-option" data-value="banana">Banana</div>
+              <div data-part="combobox-option" data-value="cherry" aria-disabled="true">Cherry</div>
+              <div data-part="combobox-option" data-value="creme">Crème brûlée</div>
+              <div data-part="combobox-option" data-value="mango">Mango</div>
+              <div data-part="combobox-option" data-value="pineapple">Pineapple</div>
+            </div>
+            <div data-part="combobox-empty" hidden>No results</div>
+          </div>
+          <input type="hidden" data-part="combobox-field" name="food" />
+        </platform-combobox>
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">Reset</button>
+      </form>
+
       <output>none</output>
     </main>
     <script type="module" src="./fast/client.ts"></script>

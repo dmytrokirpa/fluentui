@@ -15,6 +15,11 @@ query('platform-menu').addEventListener('click', event => {
     log(item.textContent!.toLowerCase());
   }
 });
+query<HTMLFormElement>('form').addEventListener('submit', event => {
+  event.preventDefault();
+  log(new URLSearchParams(new FormData(event.currentTarget as HTMLFormElement) as never).toString());
+});
+query('#food').addEventListener('valuechange', event => log(`food ${(event as CustomEvent).detail.value}`));
 query('#open').addEventListener('click', () => {
   query<HTMLElement & { open: boolean }>('#controlled').open = true;
 });

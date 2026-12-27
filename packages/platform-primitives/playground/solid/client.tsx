@@ -1,7 +1,15 @@
 /** @jsxImportSource @solidjs/web */
-import { hydrate } from '@solidjs/web';
+import { hydrate, render } from '@solidjs/web';
 import { ready } from '../ready';
 import { App } from './App';
 
-hydrate(() => <App />, document.getElementById('root')!);
+const root = document.getElementById('root')!;
+
+// Add `?client` to the URL to render the page without the markup from the server.
+if (new URLSearchParams(location.search).has('client')) {
+  root.replaceChildren();
+  render(() => <App />, root);
+} else {
+  hydrate(() => <App />, root);
+}
 ready();

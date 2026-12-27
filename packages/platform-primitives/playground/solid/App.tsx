@@ -1,7 +1,16 @@
 /** @jsxImportSource @solidjs/web */
-import { createSignal } from 'solid-js';
+import { createSignal, For } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import {
+  Combobox,
+  ComboboxControl,
+  ComboboxEmpty,
+  ComboboxField,
+  ComboboxInput,
+  ComboboxListbox,
+  ComboboxOption,
+  ComboboxSurface,
+  ComboboxTrigger,
   Dialog,
   DialogClose,
   DialogDescription,
@@ -25,9 +34,19 @@ import {
   TooltipTrigger,
 } from '../../src/solid/index';
 
+const foods = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'creme', label: 'Crème brûlée' },
+  { value: 'mango', label: 'Mango' },
+  { value: 'pineapple', label: 'Pineapple' },
+];
+
 export const App = (): JSX.Element => {
   const [open, setOpen] = createSignal(false);
   const [locked, setLocked] = createSignal(true);
+  const [city, setCity] = createSignal('Oslo');
   const [log, setLog] = createSignal('none');
 
   return (
@@ -85,6 +104,49 @@ export const App = (): JSX.Element => {
         <TabPanel value="two">Panel two</TabPanel>
         <TabPanel value="three">Panel three</TabPanel>
       </Tabs>
+
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          setLog(new URLSearchParams(new FormData(event.currentTarget) as never).toString());
+        }}
+      >
+        <Combobox defaultValue="banana" onValueChange={(_, data) => setLog(`food ${data.value}`)}>
+          <ComboboxControl>
+            <ComboboxInput aria-label="Food" defaultValue="Banana" />
+            <ComboboxTrigger>▾</ComboboxTrigger>
+          </ComboboxControl>
+          <ComboboxSurface>
+            <ComboboxListbox aria-label="Foods">
+              <For each={foods}>
+                {food => (
+                  <ComboboxOption value={food.value} aria-disabled={food.value === 'cherry' ? 'true' : undefined}>
+                    {food.label}
+                  </ComboboxOption>
+                )}
+              </For>
+            </ComboboxListbox>
+            <ComboboxEmpty>No results</ComboboxEmpty>
+          </ComboboxSurface>
+          <ComboboxField name="food" />
+        </Combobox>
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">
+          Reset
+        </button>
+      </form>
+
+      <Combobox value={city()} freeform onValueChange={(_, data) => data.value !== 'Paris' && setCity(data.value)}>
+        <ComboboxControl>
+          <ComboboxInput aria-label="City" />
+        </ComboboxControl>
+        <ComboboxSurface>
+          <ComboboxListbox aria-label="Cities">
+            <ComboboxOption value="Oslo">Oslo</ComboboxOption>
+            <ComboboxOption value="Paris">Paris</ComboboxOption>
+          </ComboboxListbox>
+        </ComboboxSurface>
+      </Combobox>
 
       <output>{log()}</output>
     </main>

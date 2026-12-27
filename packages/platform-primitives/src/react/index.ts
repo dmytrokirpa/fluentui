@@ -5,3 +5,14 @@ export { Dialog, DialogTrigger, DialogSurface, DialogTitle, DialogDescription, D
 export { Tooltip, TooltipTrigger, TooltipSurface } from './tooltip';
 export { Menu, MenuTrigger, MenuSurface, MenuItem } from './menu';
 export { Tabs, TabList, Tab, TabPanel } from './tabs';
+export {
+  Combobox,
+  ComboboxControl,
+  ComboboxInput,
+  ComboboxTrigger,
+  ComboboxSurface,
+  ComboboxListbox,
+  ComboboxOption,
+  ComboboxEmpty,
+  ComboboxField,
+} from './combobox';
