@@ -1,0 +1,50 @@
+{
+  "name": "@fluentui/platform-primitives",
+  "version": "0.0.1",
+  "description": "Headless primitives built on web platform features, for React, Solid and FAST",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/microsoft/fluentui"
+  },
+  "license": "MIT",
+  "exports": {
+    "./core": "./src/core/index.ts",
+    "./react": "./src/react/index.ts",
+    "./solid": "./src/solid/index.ts",
+    "./fast": "./src/fast/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@fluentui/react-utilities": "*"
+  },
+  "devDependencies": {
+    "@fluentui/eslint-plugin": "*",
+    "@fluentui/tokens": "*",
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5"
+  },
+  "peerDependencies": {
+    "@microsoft/fast-element": "^3.0.0",
+    "@solidjs/web": "^2.0.0",
+    "react": "^19.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@microsoft/fast-element": {
+      "optional": true
+    },
+    "@solidjs/web": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  }
+}

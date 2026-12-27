@@ -189,6 +189,7 @@
         "tools/**/*",
         "scripts/**/*",
         "packages/eslint-plugin/**",
+        "packages/platform-primitives/**",
         "packages/tokens/**",
         "packages/react-conformance/**",
         "packages/react-components/**/*",

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>fast</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <platform-popover id="popover" position="below" align="start" offset="8">
+        <button data-part="popover-trigger">Popover</button>
+        <div data-part="popover-surface" popover aria-label="Details">
+          <p>Popover content</p>
+          <button data-part="popover-close">Close popover</button>
+        </div>
+      </platform-popover>
+
+      <platform-popover id="controlled">
+        <button data-part="popover-trigger">Controlled</button>
+        <div data-part="popover-surface" popover aria-label="Controlled">Controlled content</div>
+      </platform-popover>
+      <button id="open">Open programmatically</button>
+
+      <platform-dialog>
+        <button data-part="dialog-trigger">Dialog</button>
+        <dialog data-part="dialog-surface">
+          <h2 data-part="dialog-title">Delete file?</h2>
+          <p data-part="dialog-description">This cannot be undone.</p>
+          <button data-part="dialog-close">Cancel</button>
+        </dialog>
+      </platform-dialog>
+
+      <platform-tooltip delay="100" offset="4">
+        <button data-part="tooltip-trigger">Tooltip</button>
+        <div data-part="tooltip-surface" popover>Tooltip content</div>
+      </platform-tooltip>
+
+      <platform-menu>
+        <button data-part="menu-trigger">Menu</button>
+        <div data-part="menu-surface" popover>
+          <button data-part="menu-item" disabled>Undo</button>
+          <button data-part="menu-item">Cut</button>
+          <button data-part="menu-item">Copy</button>
+          <button data-part="menu-item">Paste</button>
+        </div>
+      </platform-menu>
+
+      <platform-tabs value="two">
+        <div data-part="tabs-list" aria-label="Sections">
+          <button data-part="tabs-tab" data-value="one">One</button>
+          <button data-part="tabs-tab" data-value="two">Two</button>
+          <button data-part="tabs-tab" data-value="three">Three</button>
+        </div>
+        <div data-part="tabs-panel" data-value="one" hidden>Panel one</div>
+        <div data-part="tabs-panel" data-value="two">Panel two</div>
+        <div data-part="tabs-panel" data-value="three" hidden>Panel three</div>
+      </platform-tabs>
+
+      <output>none</output>
+    </main>
+    <script type="module" src="./fast/client.ts"></script>
+  </body>
+</html>

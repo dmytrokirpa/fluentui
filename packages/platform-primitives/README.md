@@ -1,0 +1,134 @@
+# @fluentui/platform-primitives
+
+Headless UI primitives for React, Solid and FAST Web Components, built on what browsers ship today.
+
+> [!WARNING]
+> This is a private prototype. It is not published, has no build, and its API will change.
+
+The idea follows [UI SDK](https://ui-sdk.dev): define a primitive once, render it with any framework. The difference is
+who does the work. UI SDK implements roving focus, dismissal and hover intent in JavaScript. Here **the browser owns the
+interaction and its state**, and a primitive is mostly a function from options to HTML attributes:
+
+| Behavior                                                | Provided by                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------- |
+| Opening and closing, `aria-expanded`                    | Invoker commands (`commandfor`, `command`)                  |
+| Top layer, light dismiss, Escape, focus restoration     | Popover API                                                 |
+| Modality, inert page, focus containment                 | `<dialog>`, `closedby`                                      |
+| Hover, focus and long press with delays                 | Interest invokers (`interestfor`, `interest-delay`)         |
+| Placement, flipping, RTL                                | CSS anchor positioning, with the invoker as implicit anchor |
+| Arrow keys, Home/End, a single tab stop                 | `focusgroup`                                                |
+| Tab selection, closing a menu on Tab, controlled `open` | This package, because the platform has no answer            |
+
+This has consequences that are covered by the tests:
+
+- Server-rendered popovers, dialogs, tooltips and menus **work before hydration, and without JavaScript**.
+- Opening a surface does not re-render anything. Style it with `:popover-open` and `[open]`.
+- Adapters are thin, so all frameworks behave the same. They share one test suite and can share one stylesheet, as every
+  part has a `data-part` attribute, e.g. `popover-surface`.
+
+## Usage
+
+Included are `popover`, `dialog`, `tooltip`, `menu` and `tabs`. The React and Solid components have the same API:
+
+```tsx
+import { Popover, PopoverTrigger, PopoverSurface, PopoverClose } from '@fluentui/platform-primitives/react'; // or /solid
+
+<Popover position="below" align="start" offset={8} onOpenChange={(event, data) => console.log(data.open)}>
+  <PopoverTrigger as={Button}>Open</PopoverTrigger>
+  <PopoverSurface aria-label="Details">
+    Content <PopoverClose>Close</PopoverClose>
+  </PopoverSurface>
+</Popover>;
+```
+
+FAST elements enhance native elements in the light DOM, which keeps id references intact when they are used within the
+shadow template of another element. `popover` and `hidden` avoid a flash of content before the element is defined:
+
+```html
+<platform-popover position="below" align="start" offset="8">
+  <button data-part="popover-trigger">Open</button>
+  <div data-part="popover-surface" popover aria-label="Details">
+    Content <button data-part="popover-close">Close</button>
+  </div>
+</platform-popover>
+
+<script type="module">
+  import { defineAll } from '@fluentui/platform-primitives/fast';
+  await defineAll();
+  document.querySelector('platform-popover').addEventListener('openchange', event => console.log(event.detail.open));
+</script>
+```
+
+### Defining a primitive
+
+```ts
+import { definePrimitive } from '@fluentui/platform-primitives/core';
+import { createParts } from '@fluentui/platform-primitives/react'; // or /solid, or `createElement` from /fast
+
+const toolbar = definePrimitive<{ vertical?: boolean }>()({
+  name: 'toolbar',
+  options: { vertical: 'boolean' },
+  state: () => ({}),
+  parts: {
+    group: {
+      tag: 'div',
+      attrs: ({ options }) => ({ role: 'toolbar', focusgroup: options.vertical ? 'toolbar block' : 'toolbar inline' }),
+    },
+  },
+});
+
+const { Root: Toolbar, Group: ToolbarGroup } = createParts(toolbar);
+```
+
+`attrs` has to be pure, it runs on the server and during rendering. Parts can add listeners with `on` for what the
+platform does not cover. See `src/core/menu.ts` and `src/core/tabs.ts`.
+
+## Browser support
+
+First version with support, from `@mdn/browser-compat-data` 8.1.14 (December 2026):
+
+| Feature                              | Chrome, Edge | Firefox | Safari |
+| ------------------------------------ | ------------ | ------- | ------ |
+| Popover API                          | 114          | 125     | 17     |
+| `popover="hint"`                     | 151          | 153     | 27.3   |
+| Invoker commands                     | 135          | 144     | 26.2   |
+| `<dialog closedby>`                  | 134          | 141     | 27.3   |
+| Anchor positioning (`position-area`) | 129          | 147     | 26     |
+| Interest invokers (tooltip)          | 142          | no      | no     |
+| `focusgroup` (menu, tabs)            | 150          | no      | no     |
+
+Popover and dialog can rely on all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari:
+
+```ts
+import { getMissingFeatures } from '@fluentui/platform-primitives/core';
+
+const missing = getMissingFeatures(window);
+if (missing.includes('focusgroup')) {
+  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
+  polyfillBodyAndObserve();
+}
+if (missing.includes('interest-invokers')) {
+  await import('interestfor');
+}
+```
+
+**The primitives have only been tested in Chromium, without polyfills.** Verifying the combination with polyfills in
+Firefox and Safari is the first thing to do before building on this.
+
+## Limitations
+
+- Closing can't be vetoed by a controlled `open`, because browsers don't allow it. Cancel the `cancel` event of a dialog
+  or use `dismiss="manual"` / `dismiss="none"` instead. Opening can be vetoed.
+- Listeners are attached to the elements, so in React `preventDefault()` in an event prop runs too late to stop them.
+- `interestfor` only works on buttons and links. Tooltips for other elements are not possible.
+- Menus have no submenus, checkable items or typeahead yet.
+- FAST pages without JavaScript are not interactive, as the attributes are added when the elements are defined.
+
+## Development
+
+```sh
+yarn nx run platform-primitives:start  # playground, the same page for each framework
+yarn nx run platform-primitives:e2e
+yarn nx run platform-primitives:type-check
+yarn nx run platform-primitives:lint
+```
