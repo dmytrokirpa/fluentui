@@ -1,6 +1,6 @@
 # @fluentui/platform-primitives
 
-Headless UI primitives for React, Solid and FAST Web Components, built on what browsers ship today.
+One core of UI primitives for React, Solid, FAST Web Components and plain HTML, built on what browsers ship today.
 
 > [!WARNING]
 > This is a private prototype. It is not published, has no build, and its API will change.
@@ -25,6 +25,24 @@ This has consequences that are covered by the tests:
 - Opening a surface does not re-render anything. Style it with `:popover-open` and `[open]`.
 - Adapters are thin, so all frameworks behave the same. They share one test suite and can share one stylesheet, as every
   part has a `data-part` attribute, e.g. `popover-surface`.
+
+## Structure
+
+| Entry point        | What it is                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `/core`            | The primitives: attributes, CSS declarations and the few event handlers. No framework, no DOM setup |
+| `/react`, `/solid` | Components that render the parts of a primitive                                                     |
+| `/fast`            | Custom elements that add the attributes to the native elements inside of them                       |
+| `/html`            | Event delegation for hand-written markup, only used by menus and tabs                               |
+| `/structure`       | CSS that is part of the behavior, generated from the core                                           |
+| `/fluent.css`      | Optional Fluent look, the same file for all targets                                                 |
+| `/polyfills`       | See [browser support](#browser-support)                                                             |
+
+Behavior is fixed or added once, in the core, and the same tests run against every target. A rule that keeps this
+possible: the core only describes attributes, styles and handlers, it never creates elements or decides when to render.
+
+Add the string returned by `createStructureCss()` from `/structure` to the page with every target. It places surfaces in
+plain HTML, stops the page behind a dialog from scrolling, and shows all tab panels if JavaScript is disabled.
 
 ## Usage
 
@@ -58,6 +76,45 @@ shadow template of another element. `popover` and `hidden` avoid a flash of cont
   document.querySelector('platform-popover').addEventListener('openchange', event => console.log(event.detail.open));
 </script>
 ```
+
+### HTML, CSS and optional JavaScript
+
+`yarn nx run platform-primitives:build-html` writes files for pages without a bundler to `dist/html`. `platform.css`
+(1.8 kB gzipped) contains the structure, the look and the tokens it uses:
+
+```html
+<link rel="stylesheet" href="platform.css" />
+
+<button type="button" data-part="popover-trigger" command="toggle-popover" commandfor="details">Open</button>
+<div
+  id="details"
+  data-part="popover-surface"
+  data-position="below"
+  data-align="start"
+  style="--surface-offset: 8px"
+  popover
+  role="group"
+  aria-label="Details"
+>
+  Content
+  <button type="button" data-part="popover-close" command="hide-popover" commandfor="details">Close</button>
+</div>
+```
+
+The markup is what the core would render, `playground/html.html` has an example of each primitive. Ids and all other
+attributes belong to the author. Use the events of the platform, such as `toggle`.
+
+`<script type="module" src="platform.js"></script>` (3.4 kB gzipped) is optional. There is nothing to initialize, and
+content may be added at any time:
+
+|                          | CSS only                                                          | With `platform.js`                          |
+| ------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
+| Popover, dialog, tooltip | Complete                                                          | Adds polyfills where they are needed        |
+| Menu                     | Opens, closes, arrow keys. Stays open when Tab moves focus out    | Complete, arrow keys on the trigger open it |
+| Tabs                     | Don't switch. All panels are shown if the browser has scripts off | Complete, fires `valuechange`               |
+
+"CSS only" is limited to browsers with native support, see [browser support](#browser-support). With a bundler, call
+`install(document)` from `/html` instead. It also accepts a shadow root.
 
 ### Defining a primitive
 
@@ -112,7 +169,7 @@ document. It also works around the focusgroup polyfill ignoring groups that are 
 There is no polyfill here for the Popover API, invoker commands and anchor positioning. `getMissingFeatures(window)`
 reports if a browser lacks them.
 
-The behavior of all primitives was checked in React, Solid and FAST in these browsers:
+The behavior of all primitives was checked in React, Solid, FAST and HTML in these browsers:
 
 | Browser                     | Polyfills                                | Checked by             |
 | --------------------------- | ---------------------------------------- | ---------------------- |
@@ -129,6 +186,8 @@ Safari itself, touch input and screen readers have not been tested with the poly
   or use `dismiss="manual"` / `dismiss="none"` instead. Opening can be vetoed.
 - Listeners are attached to the elements, so in React `preventDefault()` in an event prop runs too late to stop them.
 - `interestfor` only works on buttons and links. Tooltips for other elements are not possible.
+- Closed surfaces are always in the document. That is what makes them work without JavaScript, but it adds up on pages
+  with many of them, e.g. a menu per table row. Share one surface between several triggers there.
 - Menus have no submenus, checkable items or typeahead yet.
 - FAST pages without JavaScript are not interactive, as the attributes are added when the elements are defined.
 
@@ -137,6 +196,7 @@ Safari itself, touch input and screen readers have not been tested with the poly
 ```sh
 yarn nx run platform-primitives:start  # playground, the same page for each framework
 yarn nx run platform-primitives:e2e
+yarn nx run platform-primitives:build-html  # files for pages without a bundler
 yarn nx run platform-primitives:type-check
 yarn nx run platform-primitives:lint
 ```

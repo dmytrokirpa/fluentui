@@ -37,7 +37,9 @@ export function positioningStyle(options: PositioningOptions, defaults: Position
     'position-try-fallbacks': `flip-${mainAxis}, flip-${crossAxis}, flip-${mainAxis} flip-${crossAxis}`,
     // The UA stylesheet centers popovers in the viewport.
     inset: 'auto',
-    [`margin-${mainAxis}`]: atStart ? `0 ${offset}px` : `${offset}px 0`,
+    // A custom property, so that the generated stylesheet can leave the offset to the author.
+    '--surface-offset': `${offset}px`,
+    [`margin-${mainAxis}`]: atStart ? '0 var(--surface-offset)' : 'var(--surface-offset) 0',
     [`margin-${crossAxis}`]: '0',
   };
 }

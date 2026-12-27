@@ -1,10 +1,13 @@
 {
   "name": "@fluentui/platform-primitives",
   "version": "0.0.1",
-  "description": "Headless primitives built on web platform features, for React, Solid and FAST",
+  "description": "UI primitives built on web platform features, for React, Solid, FAST and plain HTML",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/html/auto.ts",
+    "*.css"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/microsoft/fluentui"
@@ -16,6 +19,9 @@
     "./solid": "./src/solid/index.ts",
     "./fast": "./src/fast/index.ts",
     "./polyfills": "./src/polyfills/index.ts",
+    "./html": "./src/html/index.ts",
+    "./fluent.css": "./src/css/fluent.css",
+    "./structure": "./src/css/structure.ts",
     "./package.json": "./package.json"
   },
   "dependencies": {

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>html</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <button type="button" data-part="popover-trigger" command="toggle-popover" commandfor="details">Popover</button>
+      <div
+        id="details"
+        data-part="popover-surface"
+        data-align="start"
+        style="--surface-offset: 8px"
+        popover="auto"
+        role="group"
+        aria-label="Details"
+      >
+        <p>Popover content</p>
+        <button type="button" data-part="popover-close" command="hide-popover" commandfor="details">
+          Close popover
+        </button>
+      </div>
+
+      <button type="button" data-part="popover-trigger" command="toggle-popover" commandfor="controlled">
+        Controlled
+      </button>
+      <div id="controlled" data-part="popover-surface" popover="auto" role="group" aria-label="Controlled">
+        Controlled content
+      </div>
+      <button type="button" data-part="button" id="open">Open programmatically</button>
+
+      <button
+        type="button"
+        data-part="dialog-trigger"
+        command="show-modal"
+        commandfor="delete-file"
+        aria-haspopup="dialog"
+      >
+        Dialog
+      </button>
+      <dialog
+        id="delete-file"
+        data-part="dialog-surface"
+        closedby="any"
+        aria-labelledby="delete-file-title"
+        aria-describedby="delete-file-description"
+      >
+        <h2 id="delete-file-title" data-part="dialog-title">Delete file?</h2>
+        <p id="delete-file-description" data-part="dialog-description">This cannot be undone.</p>
+        <button type="button" data-part="dialog-close" command="request-close" commandfor="delete-file">Cancel</button>
+      </dialog>
+
+      <button
+        type="button"
+        data-part="tooltip-trigger"
+        interestfor="hint"
+        aria-describedby="hint"
+        style="--interest-delay: 100ms"
+      >
+        Tooltip
+      </button>
+      <div id="hint" data-part="tooltip-surface" style="--surface-offset: 4px" popover="hint" role="tooltip">
+        Tooltip content
+      </div>
+
+      <button
+        type="button"
+        id="edit-trigger"
+        data-part="menu-trigger"
+        command="toggle-popover"
+        commandfor="edit"
+        aria-haspopup="menu"
+      >
+        Menu
+      </button>
+      <div
+        id="edit"
+        data-part="menu-surface"
+        popover="auto"
+        role="menu"
+        focusgroup="menu"
+        aria-labelledby="edit-trigger"
+      >
+        <button type="button" data-part="menu-item" role="menuitem" command="hide-popover" commandfor="edit" disabled>
+          Undo
+        </button>
+        <button type="button" data-part="menu-item" role="menuitem" command="hide-popover" commandfor="edit" autofocus>
+          Cut
+        </button>
+        <button type="button" data-part="menu-item" role="menuitem" command="hide-popover" commandfor="edit">
+          Copy
+        </button>
+        <button type="button" data-part="menu-item" role="menuitem" command="hide-popover" commandfor="edit">
+          Paste
+        </button>
+      </div>
+
+      <div>
+        <div data-part="tabs-list" role="tablist" focusgroup="tablist nomemory" aria-label="Sections">
+          <button type="button" id="tab-one" data-part="tabs-tab" role="tab" aria-selected="false" aria-controls="one">
+            One
+          </button>
+          <button
+            type="button"
+            id="tab-two"
+            data-part="tabs-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="two"
+            focusgroupstart
+          >
+            Two
+          </button>
+          <button
+            type="button"
+            id="tab-three"
+            data-part="tabs-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="three"
+          >
+            Three
+          </button>
+        </div>
+        <div id="one" data-part="tabs-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-one" hidden>
+          Panel one
+        </div>
+        <div id="two" data-part="tabs-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-two">Panel two</div>
+        <div id="three" data-part="tabs-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-three" hidden>
+          Panel three
+        </div>
+      </div>
+
+      <output>none</output>
+    </main>
+    <script type="module" src="./html/client.ts"></script>
+  </body>
+</html>

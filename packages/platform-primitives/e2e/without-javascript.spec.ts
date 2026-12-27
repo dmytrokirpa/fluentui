@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // Server rendered markup is interactive before, or without, hydration.
 test.use({ javaScriptEnabled: false });
 
-for (const framework of ['react', 'solid']) {
+for (const framework of ['react', 'solid', 'html']) {
   test.describe(`${framework} without JavaScript`, () => {
     test.beforeEach(({ page }) => page.goto(`/${framework}.html`));
 
@@ -33,6 +33,10 @@ for (const framework of ['react', 'solid']) {
       await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('menu')).toBeHidden();
+    });
+
+    test('tabs show all panels', async ({ page }) => {
+      await expect(page.getByRole('tabpanel')).toHaveText(['Panel one', 'Panel two', 'Panel three']);
     });
   });
 }

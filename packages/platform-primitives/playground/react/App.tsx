@@ -42,8 +42,12 @@ export const App = (): React.ReactElement => {
         <PopoverTrigger>Controlled</PopoverTrigger>
         <PopoverSurface aria-label="Controlled">Controlled content</PopoverSurface>
       </Popover>
-      <button onClick={() => setLocked(!locked)}>{locked ? 'Unlock' : 'Lock'}</button>
-      <button onClick={() => setOpen(true)}>Open programmatically</button>
+      <button data-part="button" onClick={() => setLocked(!locked)}>
+        {locked ? 'Unlock' : 'Lock'}
+      </button>
+      <button data-part="button" onClick={() => setOpen(true)}>
+        Open programmatically
+      </button>
 
       <Dialog onOpenChange={(_, data) => setLog(`dialog ${data.open}`)}>
         <DialogTrigger>Dialog</DialogTrigger>

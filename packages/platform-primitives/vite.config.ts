@@ -34,13 +34,14 @@ const serverRendering = (): Plugin => ({
         return html;
       }
       const { themeCss } = await server.ssrLoadModule('/theme.ts');
+      const { createStructureCss } = await server.ssrLoadModule('/../src/css/structure.ts');
       const framework = /^\/(react|solid)\.html$/.exec(path)?.[1];
       const { body, head } = framework
         ? await server.ssrLoadModule(`/${framework}/server.tsx`).then(module => module.render())
         : { body: '', head: '' };
 
       return html
-        .replace('</head>', () => `<style>${themeCss}</style>${head}</head>`)
+        .replace('</head>', () => `<style>${themeCss}${createStructureCss()}</style>${head}</head>`)
         .replace('<!--ssr-->', () => body);
     },
   },

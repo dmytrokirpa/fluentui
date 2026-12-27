@@ -8,11 +8,22 @@
   "targets": {
     "start": {
       "command": "yarn run -T vite",
-      "options": { "cwd": "{projectRoot}" }
+      "options": {
+        "cwd": "{projectRoot}"
+      }
     },
     "e2e": {
       "command": "yarn run -T playwright test",
-      "options": { "cwd": "{projectRoot}" }
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build-html": {
+      "command": "node ./scripts/build-html.mjs",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "outputs": ["{projectRoot}/dist/html"]
     }
   }
 }

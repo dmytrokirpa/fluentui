@@ -20,7 +20,7 @@ async function accessibleProperties(page: Page, locator: Locator) {
   };
 }
 
-for (const framework of ['react', 'solid', 'fast']) {
+for (const framework of ['react', 'solid', 'fast', 'html']) {
   test.describe(framework, () => {
     const problems: string[] = [];
 
@@ -94,7 +94,7 @@ for (const framework of ['react', 'solid', 'fast']) {
       await expect(content).toBeVisible();
     });
 
-    if (framework !== 'fast') {
+    if (framework === 'react' || framework === 'solid') {
       test('popover: controlled state can refuse to open', async ({ page }) => {
         const content = surface(page, 'Controlled content');
         await button(page, 'Controlled').click();
@@ -130,6 +130,20 @@ for (const framework of ['react', 'solid', 'fast']) {
       await trigger.click();
       await page.mouse.click(5, 5);
       await expect(dialog).toBeHidden();
+    });
+
+    test('dialog: the page behind it does not scroll', async ({ page }) => {
+      const scrollPosition = () => page.evaluate(() => document.documentElement.scrollTop);
+      await page.locator('main').evaluate(element => (element.style.height = '3000px'));
+      await button(page, 'Dialog').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(100);
+      expect(await scrollPosition()).toBe(0);
+
+      await page.keyboard.press('Escape');
+      await page.mouse.wheel(0, 200);
+      await expect.poll(scrollPosition).toBeGreaterThan(0);
     });
 
     test('tooltip: shows on hover and focus and describes the trigger', async ({ page }) => {

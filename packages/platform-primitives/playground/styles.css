@@ -1,4 +1,5 @@
-/* One stylesheet for all frameworks: `data-part` is part of the contract, open state is `:popover-open` / `[open]`. */
+@import '../src/css/fluent.css';
+
 body {
   margin: 0;
   padding: var(--spacingVerticalXXL);
@@ -14,92 +15,4 @@ main {
   flex-wrap: wrap;
   align-items: start;
   gap: var(--spacingHorizontalL);
-}
-
-button {
-  padding: var(--spacingVerticalSNudge) var(--spacingHorizontalM);
-  font: inherit;
-  font-weight: var(--fontWeightSemibold);
-  color: inherit;
-  background: var(--colorNeutralBackground1);
-  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
-  border-radius: var(--borderRadiusMedium);
-}
-button:hover {
-  background: var(--colorNeutralBackground1Hover);
-}
-button:focus-visible {
-  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
-}
-button:disabled {
-  color: var(--colorNeutralForegroundDisabled);
-}
-
-[data-part$='-surface'] {
-  box-sizing: border-box;
-  max-width: 20rem;
-  padding: var(--spacingVerticalM) var(--spacingHorizontalM);
-  color: inherit;
-  background: var(--colorNeutralBackground1);
-  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-  border-radius: var(--borderRadiusMedium);
-  box-shadow: var(--shadow16);
-  opacity: 0;
-  transition: opacity var(--durationNormal), display var(--durationNormal) allow-discrete,
-    overlay var(--durationNormal) allow-discrete;
-}
-[data-part$='-surface']:is(:popover-open, [open]) {
-  opacity: 1;
-}
-@starting-style {
-  [data-part$='-surface']:is(:popover-open, [open]) {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-part$='-surface'] {
-    transition: none;
-  }
-}
-
-[data-part='dialog-surface'] {
-  max-width: 28rem;
-  padding: var(--spacingVerticalXXL) var(--spacingHorizontalXXL);
-  border-radius: var(--borderRadiusXLarge);
-  box-shadow: var(--shadow64);
-}
-[data-part='dialog-surface']::backdrop {
-  background: var(--colorBackgroundOverlay);
-}
-[data-part='dialog-title'] {
-  margin: 0;
-  font-size: var(--fontSizeBase500);
-  line-height: var(--lineHeightBase500);
-}
-
-[data-part='tooltip-surface'] {
-  padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
-  font-size: var(--fontSizeBase200);
-}
-
-[data-part='menu-surface'] {
-  padding: var(--spacingVerticalXS);
-}
-[data-part='menu-item'] {
-  display: block;
-  width: 100%;
-  text-align: start;
-  font-weight: var(--fontWeightRegular);
-  border-color: transparent;
-}
-
-[data-part='tabs-tab'] {
-  border-color: transparent;
-  border-radius: 0;
-}
-[data-part='tabs-tab'][aria-selected='true'] {
-  border-block-end: var(--strokeWidthThick) solid var(--colorCompoundBrandStroke);
-}
-[data-part='tabs-panel'] {
-  padding: var(--spacingVerticalM);
 }
