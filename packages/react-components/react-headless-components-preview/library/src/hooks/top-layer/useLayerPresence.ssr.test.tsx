@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import { act } from '@testing-library/react';
-import { useLayerOpenState } from './useLayerOpenState';
+import { layerPrimitive } from './layerPrimitive';
 import { useLayerPresence } from './useLayerPresence';
+import { usePrimitive } from './usePrimitive';
 import { isPopoverOpen } from './utils';
 
 const HintLayer = () => {
   const ref = React.useRef<HTMLDivElement>(null);
-  useLayerOpenState(ref, { open: true, mode: 'hint' });
+  usePrimitive(layerPrimitive, { open: true }, { surface: ref });
   const { shouldRender } = useLayerPresence(ref, { open: true });
   return shouldRender ? <div ref={ref} role="status" popover="hint" /> : null;
 };
@@ -24,7 +25,7 @@ const getHydrateRoot = (): typeof import('react-dom/client').hydrateRoot | undef
 const hydrateRoot = getHydrateRoot();
 const describeWithHydrateRoot = hydrateRoot ? describe : describe.skip;
 
-describeWithHydrateRoot('useLayerOpenState and useLayerPresence SSR', () => {
+describeWithHydrateRoot('layerPrimitive and useLayerPresence SSR', () => {
   it('renders hidden on the server and shows the element after hydration without a mismatch', async () => {
     const ui = <HintLayer />;
     const container = document.createElement('div');

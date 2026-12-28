@@ -356,6 +356,12 @@ export interface InstanceContext<Options, State> extends RenderContext<Options, 
 }
 
 // @public
+export const isOpen: (surface: HTMLElement) => boolean;
+
+// @public
+export const isPopoverOpen: (element: Element) => boolean;
+
+// @public
 export const menu: PrimitiveDefinition<MenuOptions, {}, {
 trigger: {
 tag: "button";

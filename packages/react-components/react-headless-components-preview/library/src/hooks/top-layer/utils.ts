@@ -1,5 +1,7 @@
 import { elementContains } from '@fluentui/react-utilities';
 
+export { isOpen as isInTopLayer, isPopoverOpen } from '@fluentui/platform-primitives-core';
+
 export const log = (level: 'warn' | 'error', message: string): void => {
   // eslint-disable-next-line no-console
   console[level](`@fluentui/react-headless-components-preview [top layer]: ${message}`);
@@ -18,20 +20,6 @@ export const getActiveElement = (element: Element): Element | null => {
 
 export const isDialogElement = (element: Element | null | undefined): element is HTMLDialogElement =>
   !!element && typeof (element as HTMLDialogElement).showModal === 'function';
-
-/**
- * Falls back to the class `@oddbird/popover-polyfill` sets where `:popover-open` is unsupported (jsdom, old engines).
- */
-export const isPopoverOpen = (element: Element): boolean => {
-  try {
-    return element.matches(':popover-open');
-  } catch {
-    return element.classList.contains(':popover-open');
-  }
-};
-
-export const isInTopLayer = (element: HTMLElement): boolean =>
-  (isDialogElement(element) && element.open) || isPopoverOpen(element);
 
 const isLayerElement = (node: EventTarget): boolean => !!(node as Element).matches?.('[popover], dialog');
 

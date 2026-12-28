@@ -272,3 +272,167 @@ describe('layerPrimitive with a modal <dialog>', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
+
+describe('layerPrimitive with a popover', () => {
+  type PopoverLayerProps = Pick<LayerOptions, 'onOpenChange' | 'onShow'> & {
+    open: boolean;
+    mode?: 'auto' | 'hint' | 'manual';
+    unmountOnClose?: boolean;
+    version?: number;
+  };
+
+  const PopoverLayer = ({ open, mode = 'auto', unmountOnClose, version, onOpenChange, onShow }: PopoverLayerProps) => {
+    const ref = React.useRef<HTMLDivElement>(null);
+    usePrimitive(layerPrimitive, { open, onOpenChange, onShow }, { surface: ref });
+    const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
+    return shouldRender ? <div key={version} ref={ref} popover={mode} data-testid="layer" /> : null;
+  };
+
+  const wait = (ms: number) =>
+    act(
+      () =>
+        new Promise<void>(resolve => {
+          setTimeout(resolve, ms);
+        }),
+    );
+
+  it.each(['auto', 'hint', 'manual'] as const)('shows and hides a popover="%s" element', mode => {
+    const { getByTestId, rerender } = render(<PopoverLayer open mode={mode} unmountOnClose={false} />);
+    const layer = getByTestId('layer');
+    expect(layer).toHaveAttribute('popover', mode);
+    expect(isPopoverOpen(layer)).toBe(true);
+
+    rerender(<PopoverLayer open={false} mode={mode} unmountOnClose={false} />);
+    expect(isPopoverOpen(layer)).toBe(false);
+  });
+
+  it('does not report changes made through open', async () => {
+    const onOpenChange = jest.fn();
+    const { rerender } = render(<PopoverLayer open unmountOnClose={false} onOpenChange={onOpenChange} />);
+    rerender(<PopoverLayer open={false} unmountOnClose={false} onOpenChange={onOpenChange} />);
+
+    await wait(0);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('reports a browser close with the toggle event, of an element mounted only while open', async () => {
+    const onOpenChange = jest.fn();
+    const { getByTestId, rerender } = render(<PopoverLayer open={false} onOpenChange={onOpenChange} />);
+    rerender(<PopoverLayer open onOpenChange={onOpenChange} />);
+
+    act(() => getByTestId('layer').hidePopover());
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({ type: 'toggle' }), { open: false });
+  });
+
+  it('stays closed when the consumer keeps open after a browser close', async () => {
+    const onOpenChange = jest.fn();
+    const { getByTestId, rerender } = render(<PopoverLayer open onOpenChange={onOpenChange} />);
+
+    act(() => getByTestId('layer').hidePopover());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(1));
+    rerender(<PopoverLayer open onOpenChange={onOpenChange} />);
+
+    expect(isPopoverOpen(getByTestId('layer'))).toBe(false);
+  });
+
+  it.each([true, false])('asks before the browser opens it (accepted: %s)', async accepted => {
+    const onOpenChange = jest.fn();
+    const Controlled = () => {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <PopoverLayer
+          open={open}
+          mode="manual"
+          unmountOnClose={false}
+          onOpenChange={(event, data) => {
+            onOpenChange(event, data);
+            setOpen(accepted && data.open);
+          }}
+        />
+      );
+    };
+    const { getByTestId } = render(<Controlled />);
+    const layer = getByTestId('layer');
+
+    act(() => layer.showPopover());
+    expect(isPopoverOpen(layer)).toBe(false);
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(expect.objectContaining({ type: 'beforetoggle' }), { open: true });
+    await waitFor(() => expect(isPopoverOpen(layer)).toBe(accepted));
+  });
+
+  it('calls onShow once per show, after it', () => {
+    const onShow = jest.fn((surface: HTMLElement) => expect(isPopoverOpen(surface)).toBe(true));
+    const { getByTestId, rerender } = render(<PopoverLayer open unmountOnClose={false} onShow={onShow} />);
+    rerender(<PopoverLayer open unmountOnClose={false} onShow={onShow} />);
+    expect(onShow).toHaveBeenCalledTimes(1);
+    expect(onShow).toHaveBeenCalledWith(getByTestId('layer'));
+
+    rerender(<PopoverLayer open={false} unmountOnClose={false} onShow={onShow} />);
+    expect(onShow).toHaveBeenCalledTimes(1);
+    rerender(<PopoverLayer open unmountOnClose={false} onShow={onShow} />);
+    expect(onShow).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls onShow once in strict mode', () => {
+    const onShow = jest.fn();
+    render(
+      <React.StrictMode>
+        <PopoverLayer open onShow={onShow} />
+      </React.StrictMode>,
+    );
+    expect(onShow).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an element that replaces the open one, and calls onShow for it', () => {
+    const onShow = jest.fn();
+    const { getByTestId, rerender } = render(<PopoverLayer open version={1} onShow={onShow} />);
+    rerender(<PopoverLayer open version={2} onShow={onShow} />);
+
+    expect(isPopoverOpen(getByTestId('layer'))).toBe(true);
+    expect(onShow).toHaveBeenCalledTimes(2);
+    expect(onShow).toHaveBeenLastCalledWith(getByTestId('layer'));
+  });
+
+  it('shows an element that mounts after open became true, and calls onShow for it', () => {
+    const onShow = jest.fn();
+    const LateElement = ({ ready }: { ready: boolean }) => {
+      const ref = React.useRef<HTMLDivElement>(null);
+      usePrimitive(layerPrimitive, { open: true, onShow }, { surface: ref });
+      return ready ? <div ref={ref} popover="manual" data-testid="layer" /> : null;
+    };
+    const { getByTestId, rerender } = render(<LateElement ready={false} />);
+    rerender(<LateElement ready />);
+
+    expect(isPopoverOpen(getByTestId('layer'))).toBe(true);
+    expect(onShow).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not keep re-showing two auto layers that both stay open', async () => {
+    const onOpenChange = jest.fn();
+    render(
+      <>
+        <PopoverLayer open onOpenChange={onOpenChange} />
+        <PopoverLayer open onOpenChange={onOpenChange} />
+      </>,
+    );
+
+    await wait(200);
+    expect(onOpenChange.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it.each([false, true])('does not throw for an element outside of the document (modal: %s)', modal => {
+    const onShow = jest.fn();
+    const Detached = () => {
+      const ref = React.useRef<HTMLDialogElement>(null);
+      usePrimitive(layerPrimitive, { open: true, modal, onShow }, { surface: ref });
+      return <dialog ref={ref} popover={modal ? undefined : 'auto'} />;
+    };
+    render(<Detached />, { container: document.createElement('div') });
+
+    expect(onShow).not.toHaveBeenCalled();
+  });
+});

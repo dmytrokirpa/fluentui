@@ -2,14 +2,13 @@ import * as React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useIsomorphicLayoutEffect } from '@fluentui/react-utilities';
 import { useLayerPresence } from './useLayerPresence';
-import { useLayerOpenState } from './useLayerOpenState';
 import { layerPrimitive } from './layerPrimitive';
 import { usePrimitive } from './usePrimitive';
 import { isPopoverOpen } from './utils';
 
 type LayerMode = 'auto' | 'manual' | 'modal';
 
-const useModalLayerOpenState = (ref: React.RefObject<HTMLElement | null>, open: boolean, mode: LayerMode) =>
+const useLayer = (ref: React.RefObject<HTMLElement | null>, open: boolean, mode: LayerMode = 'auto') =>
   usePrimitive(layerPrimitive, { open, modal: mode === 'modal' }, { surface: ref });
 
 type LayerProps = {
@@ -19,7 +18,7 @@ type LayerProps = {
 
 const OpenStateThenPresence = ({ open, unmountOnClose }: LayerProps) => {
   const ref = React.useRef<HTMLDivElement>(null);
-  useLayerOpenState(ref, { open, mode: 'auto' });
+  useLayer(ref, open);
   const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
   return shouldRender ? <div ref={ref} popover="auto" data-testid="layer" /> : null;
 };
@@ -27,7 +26,7 @@ const OpenStateThenPresence = ({ open, unmountOnClose }: LayerProps) => {
 const PresenceThenOpenState = ({ open, unmountOnClose }: LayerProps) => {
   const ref = React.useRef<HTMLDivElement>(null);
   const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
-  useLayerOpenState(ref, { open, mode: 'auto' });
+  useLayer(ref, open);
   return shouldRender ? <div ref={ref} popover="auto" data-testid="layer" /> : null;
 };
 
@@ -140,7 +139,7 @@ describe('useLayerPresence', () => {
 
   const TestLayer = ({ open = false, mode = 'auto', unmountOnClose }: TestLayerProps) => {
     const ref = React.useRef<HTMLDivElement & HTMLDialogElement>(null);
-    useModalLayerOpenState(ref, open, mode);
+    useLayer(ref, open, mode);
     const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
 
     if (!shouldRender) {
@@ -190,12 +189,12 @@ describe('useLayerPresence', () => {
     mode: 'manual' | 'modal',
   ) => boolean;
   const useOpenStateThenPresence: UseModalLayer = (ref, open, mode) => {
-    useModalLayerOpenState(ref, open, mode);
+    useLayer(ref, open, mode);
     return useLayerPresence(ref, { open }).shouldRender;
   };
   const usePresenceThenOpenState: UseModalLayer = (ref, open, mode) => {
     const { shouldRender } = useLayerPresence(ref, { open });
-    useModalLayerOpenState(ref, open, mode);
+    useLayer(ref, open, mode);
     return shouldRender;
   };
 
@@ -237,7 +236,7 @@ describe('useLayerPresence', () => {
   it('finishes the exit when the element is replaced before it ends', async () => {
     const KeyedLayer = ({ open, version }: { open: boolean; version: number }) => {
       const ref = React.useRef<HTMLDivElement>(null);
-      useLayerOpenState(ref, { open, mode: 'auto' });
+      useLayer(ref, open);
       const { shouldRender } = useLayerPresence(ref, { open });
       return shouldRender ? <div key={version} ref={ref} popover="auto" data-testid="layer" /> : null;
     };
@@ -260,7 +259,7 @@ describe('useLayerPresence', () => {
         }
       }, [open]);
       const ref = React.useRef<HTMLDialogElement>(null);
-      useModalLayerOpenState(ref, open, mode);
+      useLayer(ref, open, mode);
       const { shouldRender } = useLayerPresence(ref, { open });
       return (
         <>

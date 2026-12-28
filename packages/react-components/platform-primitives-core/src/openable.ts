@@ -41,9 +41,17 @@ const isPopover = (surface: HTMLElement): boolean => surface.hasAttribute('popov
 
 const isOpenDialog = (surface: HTMLElement): boolean => (surface as Openable).open === true;
 
+/** Whether an element is shown as a popover. Polyfills set a class where browsers don't know the selector. */
+export const isPopoverOpen = (element: Element): boolean => {
+  try {
+    return element.matches(':popover-open');
+  } catch {
+    return element.classList.contains(':popover-open');
+  }
+};
+
 /** Asks for the state instead of the kind of surface, the `popover` attribute may have changed since it was shown. */
-export const isOpen = (surface: HTMLElement): boolean =>
-  isOpenDialog(surface) || ('showPopover' in surface && surface.matches(':popover-open'));
+export const isOpen = (surface: HTMLElement): boolean => isOpenDialog(surface) || isPopoverOpen(surface);
 
 const onHide = (surface: HTMLElement, ctx: OpenableContext): void => {
   if (ctx.options.returnFocus) {
@@ -53,7 +61,8 @@ const onHide = (surface: HTMLElement, ctx: OpenableContext): void => {
 
 export function setOpen(ctx: OpenableContext, open: boolean, trigger?: HTMLElement): void {
   const [surface] = ctx.elements('surface');
-  if (!surface || isOpen(surface) === open) {
+  // Browsers can't show elements outside of a document, e.g. of an app rendered into a detached element.
+  if (!surface || isOpen(surface) === open || (open && !surface.isConnected)) {
     return;
   }
 

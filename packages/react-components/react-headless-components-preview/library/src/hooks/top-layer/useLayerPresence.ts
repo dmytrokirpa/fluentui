@@ -7,7 +7,6 @@ import { useElementListeners } from './useElementListeners';
 import type { ToggleEvent, UseLayerPresenceOptions, UseLayerPresenceReturn } from './types';
 
 const CLOSE_EVENTS = ['close', 'toggle'];
-const getCloseEvents = () => CLOSE_EVENTS;
 
 const getCloseEvent = (element: HTMLElement) => (isDialogElement(element) && element.open ? 'close' : 'toggle');
 
@@ -101,7 +100,7 @@ export const useLayerPresence = (
       pending.type = getCloseEvent(element);
     }
   });
-  useElementListeners(ref, onLayerEvent, getCloseEvents, true);
+  useElementListeners(ref, onLayerEvent, CLOSE_EVENTS, true);
 
   const recordCloseEvent = (element: HTMLElement) => {
     pendingCloseEvent.current = { element, type: getCloseEvent(element) };
