@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@fluentui/platform-primitives-core": "*",
-    "@fluentui/react-utilities": "*"
+    "@fluentui/react-utilities": "^9.27.1"
   },
   "devDependencies": {
     "@fluentui/eslint-plugin": "*",
