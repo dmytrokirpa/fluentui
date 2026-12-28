@@ -1,4 +1,4 @@
-import { popover } from '@fluentui/platform-primitives-core';
+import { popover } from '@fluentui/platform-primitives-core-preview';
 import { createParts } from './createParts';
 
 const parts = createParts(popover);

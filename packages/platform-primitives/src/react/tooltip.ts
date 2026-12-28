@@ -1,7 +1,7 @@
 // eslint-disable-next-line @fluentui/react-components/enforce-use-client -- `createParts` is called on evaluation
 'use client';
 
-import { tooltip } from '@fluentui/platform-primitives-core';
+import { tooltip } from '@fluentui/platform-primitives-core-preview';
 import { createParts } from './createParts';
 
 const parts = createParts(tooltip);

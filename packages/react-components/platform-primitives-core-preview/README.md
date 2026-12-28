@@ -1,4 +1,4 @@
-# @fluentui/platform-primitives-core
+# @fluentui/platform-primitives-core-preview
 
 Behavior and markup of UI primitives built on web platform features: the Popover API, `<dialog>`, invoker commands,
 interest invokers, CSS anchor positioning and `focusgroup`. It has no dependency on a framework.

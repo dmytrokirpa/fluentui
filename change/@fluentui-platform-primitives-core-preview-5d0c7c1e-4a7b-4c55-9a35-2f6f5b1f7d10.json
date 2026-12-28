@@ -1,7 +1,7 @@
 {
   "type": "minor",
   "comment": "feat: release the framework-free core of the UI primitives built on web platform features",
-  "packageName": "@fluentui/platform-primitives-core",
+  "packageName": "@fluentui/platform-primitives-core-preview",
   "email": "noreply@anthropic.com",
   "dependentChangeType": "patch"
 }

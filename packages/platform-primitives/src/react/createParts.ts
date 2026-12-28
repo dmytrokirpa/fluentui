@@ -13,7 +13,7 @@ import {
   type PrimitiveInstance,
   type RenderContext,
   type Style,
-} from '@fluentui/platform-primitives-core';
+} from '@fluentui/platform-primitives-core-preview';
 
 type Tag<D extends AnyPrimitive, P extends PartName<D>> = D['parts'][P]['tag'];
 

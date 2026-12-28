@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { definePrimitive } from '@fluentui/platform-primitives-core';
+import { definePrimitive } from '@fluentui/platform-primitives-core-preview';
 import { createParts } from '../src/react/index';
 
 const toolbar = definePrimitive<{ vertical?: boolean }>()({

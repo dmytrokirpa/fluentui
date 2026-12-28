@@ -1,5 +1,5 @@
 {
-  "name": "@fluentui/platform-primitives-core",
+  "name": "@fluentui/platform-primitives-core-preview",
   "version": "0.0.1",
   "description": "Framework-free behavior and markup of UI primitives built on web platform features",
   "main": "lib-commonjs/index.cjs",

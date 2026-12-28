@@ -1,5 +1,10 @@
-import { definePrimitive, openableOptions, openableSurface, updateOpen } from '@fluentui/platform-primitives-core';
-import type { InstanceContext, OpenableOptions } from '@fluentui/platform-primitives-core';
+import {
+  definePrimitive,
+  openableOptions,
+  openableSurface,
+  updateOpen,
+} from '@fluentui/platform-primitives-core-preview';
+import type { InstanceContext, OpenableOptions } from '@fluentui/platform-primitives-core-preview';
 import { isInTopLayer, isPopoverOpen, log } from './utils';
 
 export type LayerOptions = OpenableOptions & {

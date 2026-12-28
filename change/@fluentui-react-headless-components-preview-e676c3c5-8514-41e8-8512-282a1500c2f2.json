@@ -1,6 +1,6 @@
 {
   "type": "patch",
-  "comment": "chore: run all overlays on the shared popover and dialog of @fluentui/platform-primitives-core",
+  "comment": "chore: run all overlays on the shared popover and dialog of @fluentui/platform-primitives-core-preview",
   "packageName": "@fluentui/react-headless-components-preview",
   "email": "noreply@anthropic.com"
 }

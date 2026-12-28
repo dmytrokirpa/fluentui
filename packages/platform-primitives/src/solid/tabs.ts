@@ -1,4 +1,4 @@
-import { tabs } from '@fluentui/platform-primitives-core';
+import { tabs } from '@fluentui/platform-primitives-core-preview';
 import { createParts } from './createParts';
 
 const parts = createParts(tabs);

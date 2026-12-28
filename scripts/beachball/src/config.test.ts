@@ -157,7 +157,7 @@ describe(`beachball configs`, () => {
   it(`should generate react-headless release config`, () => {
     expect(headlessConfig.scope).toEqual(
       expect.arrayContaining([
-        'packages/react-components/platform-primitives-core',
+        'packages/react-components/platform-primitives-core-preview',
         'packages/react-components/react-headless-components-preview/library',
       ]),
     );

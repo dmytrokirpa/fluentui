@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outdir = resolve(root, 'dist/html');
 const alias = {
-  '@fluentui/platform-primitives-core': resolve(root, '../react-components/platform-primitives-core/src/index.ts'),
+  '@fluentui/platform-primitives-core-preview': resolve(
+    root,
+    '../react-components/platform-primitives-core-preview/src/index.ts',
+  ),
   '@fluentui/tokens': resolve(root, '../tokens/src/index.ts'),
 };
 

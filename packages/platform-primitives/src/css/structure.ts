@@ -5,7 +5,7 @@ import {
   tooltip,
   type PositioningOptions,
   type Style,
-} from '@fluentui/platform-primitives-core';
+} from '@fluentui/platform-primitives-core-preview';
 
 const positions = [undefined, 'above', 'below', 'before', 'after'] as const;
 const alignments = [undefined, 'start', 'center', 'end'] as const;

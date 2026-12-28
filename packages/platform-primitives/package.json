@@ -24,7 +24,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@fluentui/platform-primitives-core": "*",
+    "@fluentui/platform-primitives-core-preview": "*",
     "@fluentui/react-utilities": "^9.27.1"
   },
   "devDependencies": {

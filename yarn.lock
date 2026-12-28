@@ -3260,9 +3260,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@fluentui/platform-primitives-core@npm:*, @fluentui/platform-primitives-core@npm:^0.0.1, @fluentui/platform-primitives-core@workspace:packages/react-components/platform-primitives-core":
+"@fluentui/platform-primitives-core-preview@npm:*, @fluentui/platform-primitives-core-preview@npm:^0.0.1, @fluentui/platform-primitives-core-preview@workspace:packages/react-components/platform-primitives-core-preview":
   version: 0.0.0-use.local
-  resolution: "@fluentui/platform-primitives-core@workspace:packages/react-components/platform-primitives-core"
+  resolution: "@fluentui/platform-primitives-core-preview@workspace:packages/react-components/platform-primitives-core-preview"
   dependencies:
     "@swc/helpers": "npm:^0.5.1"
   languageName: unknown
@@ -3273,7 +3273,7 @@ __metadata:
   resolution: "@fluentui/platform-primitives@workspace:packages/platform-primitives"
   dependencies:
     "@fluentui/eslint-plugin": "npm:*"
-    "@fluentui/platform-primitives-core": "npm:*"
+    "@fluentui/platform-primitives-core-preview": "npm:*"
     "@fluentui/react-utilities": "npm:^9.27.1"
     "@fluentui/tokens": "npm:*"
     "@solidjs/babel-plugin": "npm:2.0.5"
@@ -4494,7 +4494,7 @@ __metadata:
   resolution: "@fluentui/react-headless-components-preview@workspace:packages/react-components/react-headless-components-preview/library"
   dependencies:
     "@fluentui/keyboard-keys": "npm:^9.0.10"
-    "@fluentui/platform-primitives-core": "npm:^0.0.1"
+    "@fluentui/platform-primitives-core-preview": "npm:^0.0.1"
     "@fluentui/react-accordion": "npm:^9.12.6"
     "@fluentui/react-aria": "npm:^9.17.17"
     "@fluentui/react-avatar": "npm:^9.11.11"

@@ -11,11 +11,11 @@ The element stays where it is in the DOM, so it keeps theme tokens, `dir` and ev
 
 Each hook does one job, and a component composes only the ones it needs:
 
-| Hook                                 | Job                                                                                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usePrimitive` with `layerPrimitive` | Open state, kept in sync with the browser, and focus return. Runs the popover and dialog of the shared core, `@fluentui/platform-primitives-core`. |
-| `useLayerPresence`                   | Whether to render the element, keeping it mounted while it animates out.                                                                           |
-| `useLayerEscape`                     | Closes the element on Escape where the browser doesn't, or reports every Escape so the consumer can veto it.                                       |
+| Hook                                 | Job                                                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usePrimitive` with `layerPrimitive` | Open state, kept in sync with the browser, and focus return. Runs the popover and dialog of the shared core, `@fluentui/platform-primitives-core-preview`. |
+| `useLayerPresence`                   | Whether to render the element, keeping it mounted while it animates out.                                                                                   |
+| `useLayerEscape`                     | Closes the element on Escape where the browser doesn't, or reports every Escape so the consumer can veto it.                                               |
 
 `useLayerPresence` and `useLayerEscape` land in #37018, together with their first consumers. This spec describes the whole stack.
 
@@ -35,7 +35,7 @@ usePrimitive(
 );
 ```
 
-`usePrimitive` runs a primitive of `@fluentui/platform-primitives-core` on elements that React renders. The core also has adapters for other frameworks, so what the browser needs around popovers and dialogs is written and tested once. The component still renders the markup, owns `open`, and decides when the surface is mounted (`useLayerPresence`).
+`usePrimitive` runs a primitive of `@fluentui/platform-primitives-core-preview` on elements that React renders. The core also has adapters for other frameworks, so what the browser needs around popovers and dialogs is written and tested once. The component still renders the markup, owns `open`, and decides when the surface is mounted (`useLayerPresence`).
 
 `layerPrimitive` is the part that the core's popover and dialog share. Every overlay uses it.
 

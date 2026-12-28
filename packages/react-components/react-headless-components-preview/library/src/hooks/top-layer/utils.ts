@@ -1,6 +1,6 @@
 import { elementContains } from '@fluentui/react-utilities';
 
-export { isOpen as isInTopLayer, isPopoverOpen } from '@fluentui/platform-primitives-core';
+export { isOpen as isInTopLayer, isPopoverOpen } from '@fluentui/platform-primitives-core-preview';
 
 export const log = (level: 'warn' | 'error', message: string): void => {
   // eslint-disable-next-line no-console

@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { createInstance } from '@fluentui/platform-primitives-core';
-import type { AnyPrimitive, OptionsOf, PartName } from '@fluentui/platform-primitives-core';
+import { createInstance } from '@fluentui/platform-primitives-core-preview';
+import type { AnyPrimitive, OptionsOf, PartName } from '@fluentui/platform-primitives-core-preview';
 import { useIsomorphicLayoutEffect } from '@fluentui/react-utilities';
 
 type Bindings = Map<string, { element: HTMLElement; unbind: () => void }>;
@@ -13,7 +13,7 @@ const unbind = (bindings: Bindings, part: string) => {
 };
 
 /**
- * Runs the behavior of a primitive from `@fluentui/platform-primitives-core` on elements that React renders. The
+ * Runs the behavior of a primitive from `@fluentui/platform-primitives-core-preview` on elements that React renders. The
  * component renders the markup and decides when a part is mounted. `definition` must be stable.
  *
  * The elements are compared after every commit, since a ref does not say when its element changes.
