@@ -1,9 +1,11 @@
 import * as React from 'react';
 import { mount as mountBase } from '@fluentui/scripts-cypress';
 
-import { useDialogLayerOpenState } from './useDialogLayerOpenState';
+import { layerPrimitive } from './layerPrimitive';
+import { useLayerOpenState } from './useLayerOpenState';
 import { useLayerPresence } from './useLayerPresence';
-import type { ToggleEvent, TopLayerMode, TopLayerOpenChangeType } from './types';
+import { usePrimitive } from './usePrimitive';
+import type { PopoverMode, ToggleEvent } from './types';
 import { Provider } from '../../components/Provider';
 
 const mount = (element: React.ReactElement) => mountBase(<Provider>{element}</Provider>);
@@ -43,41 +45,40 @@ const popoverOpenExitStyles = `
 type LayerProps = {
   id: string;
   open: boolean;
-  mode?: TopLayerMode;
+  mode?: PopoverMode | 'modal';
   role?: string;
-  onClose?: (reason: TopLayerOpenChangeType) => void;
+  onClose?: (reason: string) => void;
   onOpen?: () => void;
   unmountOnClose?: boolean;
   children?: React.ReactNode;
 };
 
-const Layer = ({ id, open, mode = 'auto', role, onClose, onOpen, unmountOnClose, children }: LayerProps) => {
-  const ref = React.useRef<HTMLDivElement & HTMLDialogElement>(null);
-  useDialogLayerOpenState(ref, {
+const PopoverLayer = ({ mode, open, onClose, onOpen, unmountOnClose, ...rest }: LayerProps & { mode: PopoverMode }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useLayerOpenState(ref, {
     open,
     mode,
     onOpenChange: (nextOpen, { type }) => (nextOpen ? onOpen?.() : onClose?.(type)),
   });
   const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
-
-  if (!shouldRender) {
-    return null;
-  }
-
-  const Element = mode === 'modal' ? 'dialog' : 'div';
-  return (
-    <Element
-      id={id}
-      ref={ref}
-      popover={mode === 'modal' ? undefined : mode}
-      role={role}
-      aria-label={role ? 'Layer' : undefined}
-      data-open={open ? '' : undefined}
-    >
-      {children}
-    </Element>
-  );
+  return shouldRender ? <div ref={ref} popover={mode} data-open={open ? '' : undefined} {...rest} /> : null;
 };
+
+const ModalLayer = ({ open, onClose, onOpen, unmountOnClose, role, ...rest }: Omit<LayerProps, 'mode'>) => {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  usePrimitive(
+    layerPrimitive,
+    { open, modal: true, onOpenChange: (event, data) => (data.open ? onOpen?.() : onClose?.(event.type)) },
+    { surface: ref },
+  );
+  const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
+  return shouldRender ? (
+    <dialog ref={ref} role={role} aria-label="Layer" data-open={open ? '' : undefined} {...rest} />
+  ) : null;
+};
+
+const Layer = ({ mode = 'auto', ...props }: LayerProps) =>
+  mode === 'modal' ? <ModalLayer {...props} /> : <PopoverLayer mode={mode} {...props} />;
 
 const Example = ({ mode, role, children }: Pick<LayerProps, 'mode' | 'role' | 'children'>) => {
   const [open, setOpen] = React.useState(false);
@@ -110,7 +111,7 @@ const Example = ({ mode, role, children }: Pick<LayerProps, 'mode' | 'role' | 'c
   );
 };
 
-describe('useDialogLayerOpenState and useLayerPresence', () => {
+describe('useLayerOpenState, layerPrimitive and useLayerPresence', () => {
   it('promotes the element into the top layer and reports light dismiss', () => {
     mount(<Example mode="auto" />);
 
@@ -151,7 +152,7 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
 
     cy.realPress('Escape');
     cy.get('#layer').should('not.exist');
-    cy.get('#reason').should('have.text', 'escape');
+    cy.get('#reason').should('have.text', 'close');
   });
 
   it('keeps the element mounted until the exit animation finishes', () => {
@@ -383,11 +384,11 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
       const [mode, setMode] = React.useState<'auto' | 'modal'>('auto');
       const [open, setOpen] = React.useState(true);
       const ref = React.useRef<HTMLDialogElement>(null);
-      useDialogLayerOpenState(ref, {
-        open,
-        mode,
-        onOpenChange: (_, { type }) => onClose(type),
-      });
+      usePrimitive(
+        layerPrimitive,
+        { open, modal: mode === 'modal', onOpenChange: event => onClose(event.type) },
+        { surface: ref },
+      );
       return (
         <>
           <button id="reopen" onClick={() => setOpen(true)}>

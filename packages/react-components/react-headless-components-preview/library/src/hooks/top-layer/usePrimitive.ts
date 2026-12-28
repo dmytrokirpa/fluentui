@@ -20,11 +20,11 @@ const unbind = (bindings: Bindings, part: string) => {
  */
 export const usePrimitive = <D extends AnyPrimitive>(
   definition: D,
-  id: string,
   options: OptionsOf<D>,
   parts: Partial<Record<PartName<D>, React.RefObject<HTMLElement | null>>>,
 ): void => {
-  const [instance] = React.useState(() => createInstance(definition, id, options));
+  // The id is only used in markup.
+  const [instance] = React.useState(() => createInstance(definition, '', options));
   const [bindings] = React.useState<Bindings>(() => new Map());
 
   useIsomorphicLayoutEffect(() => {

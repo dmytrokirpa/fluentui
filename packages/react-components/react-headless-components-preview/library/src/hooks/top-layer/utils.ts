@@ -16,17 +16,6 @@ export const getActiveElement = (element: Element): Element | null => {
   return shadowActiveElement ?? element.ownerDocument.activeElement;
 };
 
-/**
- * The focused element, followed into open shadow roots: the control itself rather than its shadow host.
- */
-export const getDeepActiveElement = (targetDocument: Document): Element | null => {
-  let activeElement = targetDocument.activeElement;
-  while (activeElement?.shadowRoot?.activeElement) {
-    activeElement = activeElement.shadowRoot.activeElement;
-  }
-  return activeElement;
-};
-
 export const isDialogElement = (element: Element | null | undefined): element is HTMLDialogElement =>
   !!element && typeof (element as HTMLDialogElement).showModal === 'function';
 
@@ -43,18 +32,6 @@ export const isPopoverOpen = (element: Element): boolean => {
 
 export const isInTopLayer = (element: HTMLElement): boolean =>
   (isDialogElement(element) && element.open) || isPopoverOpen(element);
-
-/**
- * Whether a `<dialog>` is open modally, not as a popover. Falls back to `open` where `:modal` is unsupported
- * (jsdom).
- */
-export const isModal = (element: HTMLDialogElement): boolean => {
-  try {
-    return element.matches(':modal');
-  } catch {
-    return element.open;
-  }
-};
 
 const isLayerElement = (node: EventTarget): boolean => !!(node as Element).matches?.('[popover], dialog');
 

@@ -38,7 +38,8 @@ export const useDialog = (props: DialogProps): DialogState => {
         ? syntheticEvent.isDefaultPrevented()
         : data.event.defaultPrevented;
 
-    if (!isDefaultPrevented) {
+    // A browser open is always prevented, to show the surface only once `open` is set.
+    if (data.type === 'surfaceToggle' || !isDefaultPrevented) {
       setOpen(data.open);
     }
   });

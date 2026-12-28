@@ -8,9 +8,10 @@ export interface OpenableOptions {
   defaultOpen?: boolean;
   /**
    * Moves focus from a closed surface to its trigger if the browser has nowhere to restore it to, e.g. because the
-   * surface was open from the start.
+   * surface was open from the start. `always` also moves it from where the user put it outside of the surface, e.g. for
+   * a non-modal dialog. An attribute can only turn it on.
    */
-  returnFocus?: boolean;
+  returnFocus?: boolean | 'always';
   /** Called when the surface was opened or closed, or, if `open` is false, when the user asks to open it. */
   onOpenChange?: (event: Event, data: { open: boolean }) => void;
 }
@@ -46,7 +47,7 @@ export const isOpen = (surface: HTMLElement): boolean =>
 
 const onHide = (surface: HTMLElement, ctx: OpenableContext): void => {
   if (ctx.options.returnFocus) {
-    returnFocus(surface, ctx.elements('trigger')[0]);
+    returnFocus(surface, ctx.elements('trigger')[0], ctx.options.returnFocus === 'always');
   }
 };
 

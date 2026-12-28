@@ -544,5 +544,153 @@ describe('Dialog', () => {
       cy.get('#native-dialog').should('not.match', ':popover-open').and('not.have.attr', 'data-open');
       cy.then(() => expect(types).to.deep.equal(['surfaceToggle:true', 'surfaceToggle:false']));
     });
+
+    it('returns focus of a non-modal surface opened by popovertarget from anywhere, once', () => {
+      mount(
+        <>
+          <button id="invoker" popoverTarget="native-dialog">
+            Toggle
+          </button>
+          <input id="elsewhere" />
+          <Dialog modalType="non-modal" unmountOnClose={false}>
+            <DialogSurface id="native-dialog" aria-label="Native">
+              <DialogTrigger>
+                <button id="close">Close</button>
+              </DialogTrigger>
+            </DialogSurface>
+          </Dialog>
+        </>,
+      );
+
+      cy.get('#invoker').focus();
+      cy.realPress('Enter');
+      cy.get('#native-dialog').should('match', ':popover-open');
+      cy.get('#elsewhere').focus();
+      // Closes without moving focus to the button.
+      cy.get<HTMLElement>('#close').then(([button]) => button.click());
+      cy.get('#native-dialog').should('not.match', ':popover-open');
+      cy.get('#invoker').should('be.focused');
+      cy.get('#elsewhere').focus();
+      cy.wait(50);
+      cy.get('#elsewhere').should('be.focused');
+    });
+
+    // Chromium 135+. Electron has no `commandfor`.
+    const itWithInvokers = 'commandForElement' in HTMLButtonElement.prototype ? it : it.skip;
+
+    [true, false].forEach(accept => {
+      itWithInvokers(
+        `${accept ? 'opens' : 'does not open'} a modal by commandfor if the consumer ${
+          accept ? 'accepts' : 'declines'
+        } it`,
+        () => {
+          const types: string[] = [];
+          const Example = () => {
+            const [open, setOpen] = React.useState(false);
+            return (
+              <>
+                <button id="invoker" {...{ command: 'show-modal', commandfor: 'native-dialog' }}>
+                  Open
+                </button>
+                <Dialog
+                  open={open}
+                  unmountOnClose={false}
+                  onOpenChange={(_, data) => {
+                    types.push(`${data.type}:${data.open}`);
+                    setOpen(accept && data.open);
+                  }}
+                >
+                  <DialogSurface id="native-dialog" aria-label="Native">
+                    <button id="close" {...{ command: 'close', commandfor: 'native-dialog' }}>
+                      Close
+                    </button>
+                  </DialogSurface>
+                </Dialog>
+              </>
+            );
+          };
+          mount(<Example />);
+
+          cy.get('#invoker').realClick();
+          if (accept) {
+            cy.get('#native-dialog').should('match', ':modal').and('have.attr', 'data-open');
+            cy.get('#close').realClick();
+            cy.get('#native-dialog').should('not.have.attr', 'data-open');
+          }
+          cy.wrap(types).should(
+            'deep.equal',
+            accept ? ['surfaceToggle:true', 'surfaceToggle:false'] : ['surfaceToggle:true'],
+          );
+          cy.get('#native-dialog').should('not.have.attr', 'open');
+        },
+      );
+    });
+
+    it('closes when the browser closes it right after opening, and opens again', () => {
+      mount(<BasicDialog surfaceProps={{ id: 'dialog-surface' }} />);
+      cy.window().then(win => {
+        const observer = new win.MutationObserver(() => {
+          const dialog = win.document.querySelector<HTMLDialogElement>('dialog[open]');
+          if (dialog) {
+            observer.disconnect();
+            dialog.close();
+          }
+        });
+        observer.observe(win.document, { subtree: true, childList: true, attributes: true });
+      });
+      cy.get(dialogTriggerOpenSelector).realClick();
+      cy.get(dialogSurfaceElementSelector).should('not.exist');
+      cy.get(dialogTriggerOpenSelector).realClick();
+      cy.get(dialogSurfaceSelector).should('exist');
+    });
+  });
+
+  describe('changing modalType while open', () => {
+    const Example = ({
+      from,
+      to,
+      onOpenChange,
+    }: Record<'from' | 'to', 'modal' | 'non-modal'> & { onOpenChange: DialogProps['onOpenChange'] }) => {
+      const [modalType, setModalType] = React.useState(from);
+      return (
+        <Dialog defaultOpen modalType={modalType} onOpenChange={onOpenChange}>
+          <DialogTrigger>
+            <button id={dialogTriggerOpenId}>Open</button>
+          </DialogTrigger>
+          <DialogSurface id="dialog-surface" aria-label="Dialog">
+            <button id="switch" onClick={() => setModalType(to)}>
+              Switch
+            </button>
+            <form method="dialog">
+              <button id="submit">Submit</button>
+            </form>
+          </DialogSurface>
+        </Dialog>
+      );
+    };
+
+    it('turns a non-modal dialog into a modal one', () => {
+      const onOpenChange = cy.stub();
+      mount(<Example from="non-modal" to="modal" onOpenChange={onOpenChange} />);
+      cy.get('#dialog-surface').should('match', ':popover-open');
+      cy.get('#switch').realClick();
+      cy.get('#dialog-surface').should('match', ':modal').and('have.attr', 'data-open');
+      cy.wait(50).then(() => expect(onOpenChange).not.to.have.been.called);
+      cy.get('#submit').realClick();
+      cy.get('#dialog-surface').should('not.exist');
+      cy.then(() => expect(onOpenChange).to.have.been.calledOnce);
+    });
+
+    it('turns a modal dialog into a non-modal one when it opens again', () => {
+      const onOpenChange = cy.stub();
+      mount(<Example from="modal" to="non-modal" onOpenChange={onOpenChange} />);
+      cy.get('#switch').realClick();
+      cy.get('#dialog-surface').should('have.attr', 'data-modal-type', 'non-modal').and('match', ':modal');
+      cy.get('#submit').realClick();
+      cy.get('#dialog-surface').should('not.exist');
+      cy.then(() => expect(onOpenChange).to.have.been.calledOnce);
+      cy.get(dialogTriggerOpenSelector).realClick();
+      cy.get('#dialog-surface').should('match', ':popover-open').and('not.match', ':modal');
+    });
   });
 });

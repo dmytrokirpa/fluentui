@@ -6,12 +6,12 @@ import { slot, useMergedRefs, useEventCallback, useIsomorphicLayoutEffect } from
 import { useDialogContext } from '../dialogContext';
 import { toDataAttributeValue } from '../../../utils';
 import { lockDocumentScroll, unlockDocumentScroll } from '../utils/scroll';
-import { useDialogLayerOpenState, useLayerEscape, useLayerPresence } from '../../../hooks/top-layer';
+import { layerPrimitive, useLayerEscape, useLayerPresence, usePrimitive } from '../../../hooks/top-layer';
 import type { DialogSurfaceProps, DialogSurfaceState } from './DialogSurface.types';
 
 /**
  * Create the state required to render DialogSurface.
- * Show/hide, exit and Escape come from the top-layer hooks.
+ * The shared popover and dialog behavior shows and hides the surface, exit and Escape come from the top-layer hooks.
  *
  * @param props - props from this instance of DialogSurface
  * @param ref - reference to root HTMLDialogElement of DialogSurface
@@ -28,13 +28,17 @@ export const useDialogSurface = (props: DialogSurfaceProps, ref: React.Ref<HTMLD
   const { shouldRender } = useLayerPresence(dialogRef, { open, unmountOnClose });
 
   // A browser open or close (`popovertarget`, `commandfor`, `<form method="dialog">`) is reported as `surfaceToggle`.
-  useDialogLayerOpenState(dialogRef, {
-    open,
-    mode: isNonModal ? 'manual' : 'modal',
-    onOpenChange: (nextOpen, { event }) => requestOpenChange({ type: 'surfaceToggle', open: nextOpen, event }),
-    // Non-modal: back to the element focused before opening. A modal dialog's `close()` returns focus itself.
-    returnFocus: { when: isNonModal ? 'always' : false },
-  });
+  usePrimitive(
+    layerPrimitive,
+    {
+      open,
+      modal: !isNonModal,
+      // Non-modal: back to the element focused before opening. A modal dialog's `close()` returns focus itself.
+      returnFocus: isNonModal && 'always',
+      onOpenChange: (event, data) => requestOpenChange({ type: 'surfaceToggle', open: data.open, event }),
+    },
+    { surface: dialogRef },
+  );
 
   // Let React own the close state: block the browser closing a modal on Escape, so `onOpenChange` can veto it.
   useIsomorphicLayoutEffect(() => {

@@ -414,7 +414,7 @@ export interface OpenableOptions {
         open: boolean;
     }) => void;
     open?: boolean;
-    returnFocus?: boolean;
+    returnFocus?: boolean | 'always';
 }
 
 // @public (undocumented)

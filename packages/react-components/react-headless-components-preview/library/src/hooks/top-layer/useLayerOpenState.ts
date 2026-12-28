@@ -2,23 +2,16 @@
 
 import * as React from 'react';
 import { useEventCallback, useForceUpdate, useIsomorphicLayoutEffect } from '@fluentui/react-utilities';
-import { isInTopLayer, isPopoverOpen, log } from './utils';
-import type {
-  DialogAdapter,
-  LayerLifecycleCallbacks,
-  ToggleEvent,
-  TopLayerMode,
-  TopLayerOpenChangeData,
-  UseLayerOpenStateOptions,
-} from './types';
+import { isPopoverOpen, log } from './utils';
+import type { ToggleEvent, TopLayerOpenChangeData, UseLayerOpenStateOptions } from './types';
 import { useElementListeners } from './useElementListeners';
 
 const POPOVER_EVENTS = ['beforetoggle', 'toggle'];
-const DIALOG_EVENTS = [...POPOVER_EVENTS, 'cancel', 'close'];
+const getPopoverEvents = () => POPOVER_EVENTS;
 
-const showPopover = (element: HTMLElement): boolean => {
+const showPopover = (element: HTMLElement): void => {
   if (isPopoverOpen(element)) {
-    return false;
+    return;
   }
 
   if (typeof element.showPopover !== 'function') {
@@ -29,33 +22,24 @@ const showPopover = (element: HTMLElement): boolean => {
       );
     }
 
-    return false;
+    return;
   }
 
   try {
     element.showPopover();
-    return true;
   } catch {
-    return false;
+    // It is not in the document.
   }
 };
 
 /**
  * Open state of a top-layer element, kept in sync with the browser: shows and hides the element with the Popover API,
  * and reports opens and closes the browser makes. Compose with `useLayerPresence` for mounting and exit animations.
- * For `mode="modal"`, use `useDialogLayerOpenState`.
+ * Layers that can be a modal `<dialog>` or return focus use `usePrimitive` with `layerPrimitive` instead.
  */
-export const useLayerOpenState = (ref: React.RefObject<HTMLElement | null>, options: UseLayerOpenStateOptions): void =>
-  useLayerOpenStateWith(ref, options);
-
-/**
- * The shared implementation. Only `useDialogLayerOpenState` passes `dialog` and `lifecycle`.
- */
-export const useLayerOpenStateWith = (
+export const useLayerOpenState = (
   ref: React.RefObject<HTMLElement | null>,
-  options: UseLayerOpenStateOptions<TopLayerMode>,
-  dialog?: DialogAdapter,
-  lifecycle?: LayerLifecycleCallbacks,
+  options: UseLayerOpenStateOptions,
 ): void => {
   const { open, mode } = options;
 
@@ -65,26 +49,8 @@ export const useLayerOpenStateWith = (
   const openRef = React.useRef(false);
   const shownElement = React.useRef<HTMLElement | null>(null);
   const shownPopoverMode = React.useRef<string | null>(null);
-  // An element the browser started opening, already passed to `onBeforeShow`.
-  const nativeShowElement = React.useRef<HTMLElement | null>(null);
   const warnedNativeOpen = React.useRef(false);
   const devCloseCheckPending = React.useRef(false);
-  // Where the element is between show and hide, so each hide callback runs once per close.
-  const phase = React.useRef<'hidden' | 'shown' | 'hiding'>('hidden');
-
-  const notifyBeforeHide = (element: HTMLElement) => {
-    if (phase.current === 'shown') {
-      phase.current = 'hiding';
-      lifecycle?.onBeforeHide(element);
-    }
-  };
-
-  const notifyHide = (element: HTMLElement) => {
-    if (phase.current !== 'hidden') {
-      phase.current = 'hidden';
-      lifecycle?.onHide(element);
-    }
-  };
 
   const reportNativeClose = (data: TopLayerOpenChangeData) => {
     if (!openRef.current) {
@@ -100,23 +66,15 @@ export const useLayerOpenStateWith = (
   };
 
   const handleBeforeToggle = (event: Event) => {
-    const element = event.currentTarget as HTMLElement;
-    if ((event as ToggleEvent).newState === 'closed') {
-      notifyBeforeHide(element);
-    } else {
-      shownPopoverMode.current = element.getAttribute('popover');
-      // A browser open: call `onBeforeShow` now, before `[autofocus]` takes focus, not once React accepts the open.
-      if (!openRef.current && nativeShowElement.current !== element) {
-        nativeShowElement.current = element;
-        lifecycle?.onBeforeShow(element);
-      }
+    if ((event as ToggleEvent).newState !== 'closed') {
+      shownPopoverMode.current = (event.currentTarget as HTMLElement).getAttribute('popover');
     }
   };
 
   const handleToggle = (event: Event) => {
     const element = event.currentTarget as HTMLElement;
     const newState = (event as ToggleEvent).newState;
-    if ((newState === 'open') !== isInTopLayer(element)) {
+    if ((newState === 'open') !== isPopoverOpen(element)) {
       return;
     }
 
@@ -140,38 +98,19 @@ export const useLayerOpenStateWith = (
       return;
     }
 
-    if (dialog?.usesDialogEvents(element, mode)) {
-      return;
-    }
-
     if (openRef.current && element.getAttribute('popover') !== shownPopoverMode.current) {
       resync();
       return;
     }
 
-    notifyHide(element);
     reportNativeClose({ type: 'light-dismiss', event });
-  };
-
-  const handleDialogEvent = (event: Event) => {
-    const element = event.currentTarget as HTMLElement;
-    if (event.target === element) {
-      if (event.type === 'cancel') {
-        notifyBeforeHide(element);
-      } else if (!isInTopLayer(element)) {
-        notifyHide(element);
-      }
-    }
-    dialog?.handleEvent(event, type => reportNativeClose({ type, event }));
   };
 
   const handleEvent = useEventCallback((event: Event) => {
     if (event.type === 'beforetoggle') {
       handleBeforeToggle(event);
-    } else if (event.type === 'toggle') {
-      handleToggle(event);
     } else {
-      handleDialogEvent(event);
+      handleToggle(event);
     }
   });
 
@@ -192,9 +131,7 @@ export const useLayerOpenStateWith = (
     }
   });
 
-  useElementListeners(ref, handleEvent, element =>
-    dialog?.usesDialogEvents(element, mode) ? DIALOG_EVENTS : POPOVER_EVENTS,
-  );
+  useElementListeners(ref, handleEvent, getPopoverEvents);
 
   useIsomorphicLayoutEffect(() => {
     const element = ref.current;
@@ -202,25 +139,9 @@ export const useLayerOpenStateWith = (
     openRef.current = open;
 
     if (!open) {
-      nativeShowElement.current = null;
-      if (!element) {
-        return;
-      }
-
-      if (isInTopLayer(element)) {
-        notifyBeforeHide(element);
-      }
-
-      if (isPopoverOpen(element)) {
+      if (element && isPopoverOpen(element)) {
         element.hidePopover();
-      } else {
-        dialog?.hide(element);
       }
-
-      if (!isInTopLayer(element)) {
-        notifyHide(element);
-      }
-
       return;
     }
 
@@ -231,18 +152,9 @@ export const useLayerOpenStateWith = (
       return;
     }
 
-    if (fresh && nativeShowElement.current !== element) {
-      lifecycle?.onBeforeShow(element);
-    }
-    nativeShowElement.current = null;
+    showPopover(element);
 
-    const shown = dialog?.show(element, mode) ?? showPopover(element);
-
-    if (isInTopLayer(element)) {
-      phase.current = 'shown';
-    }
-
-    if (fresh && (shown || isInTopLayer(element))) {
+    if (fresh && isPopoverOpen(element)) {
       options.onShow?.(element);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

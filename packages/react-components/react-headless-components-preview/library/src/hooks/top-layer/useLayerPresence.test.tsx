@@ -3,9 +3,14 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useIsomorphicLayoutEffect } from '@fluentui/react-utilities';
 import { useLayerPresence } from './useLayerPresence';
 import { useLayerOpenState } from './useLayerOpenState';
-import { useDialogLayerOpenState } from './useDialogLayerOpenState';
+import { layerPrimitive } from './layerPrimitive';
+import { usePrimitive } from './usePrimitive';
 import { isPopoverOpen } from './utils';
-import type { TopLayerMode } from './types';
+
+type LayerMode = 'auto' | 'manual' | 'modal';
+
+const useModalLayerOpenState = (ref: React.RefObject<HTMLElement | null>, open: boolean, mode: LayerMode) =>
+  usePrimitive(layerPrimitive, { open, modal: mode === 'modal' }, { surface: ref });
 
 type LayerProps = {
   open: boolean;
@@ -129,13 +134,13 @@ describe.each([
 describe('useLayerPresence', () => {
   type TestLayerProps = {
     open?: boolean;
-    mode?: TopLayerMode;
+    mode?: LayerMode;
     unmountOnClose?: boolean;
   };
 
   const TestLayer = ({ open = false, mode = 'auto', unmountOnClose }: TestLayerProps) => {
     const ref = React.useRef<HTMLDivElement & HTMLDialogElement>(null);
-    useDialogLayerOpenState(ref, { open, mode });
+    useModalLayerOpenState(ref, open, mode);
     const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
 
     if (!shouldRender) {
@@ -185,12 +190,12 @@ describe('useLayerPresence', () => {
     mode: 'manual' | 'modal',
   ) => boolean;
   const useOpenStateThenPresence: UseModalLayer = (ref, open, mode) => {
-    useDialogLayerOpenState(ref, { open, mode });
+    useModalLayerOpenState(ref, open, mode);
     return useLayerPresence(ref, { open }).shouldRender;
   };
   const usePresenceThenOpenState: UseModalLayer = (ref, open, mode) => {
     const { shouldRender } = useLayerPresence(ref, { open });
-    useDialogLayerOpenState(ref, { open, mode });
+    useModalLayerOpenState(ref, open, mode);
     return shouldRender;
   };
 
@@ -255,7 +260,7 @@ describe('useLayerPresence', () => {
         }
       }, [open]);
       const ref = React.useRef<HTMLDialogElement>(null);
-      useDialogLayerOpenState(ref, { open, mode });
+      useModalLayerOpenState(ref, open, mode);
       const { shouldRender } = useLayerPresence(ref, { open });
       return (
         <>

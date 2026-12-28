@@ -3,9 +3,7 @@
 import * as React from 'react';
 import { useControllableState, useEventCallback, useId, useTimeout } from '@fluentui/react-utilities';
 import { usePositioning, resolvePositioningShorthand } from '../../hooks';
-import { useLayerPresence } from '../../hooks/top-layer';
-import { usePrimitive } from '../../hooks/usePrimitive';
-import { popoverPrimitive } from './popoverPrimitive';
+import { layerPrimitive, useLayerPresence, usePrimitive } from '../../hooks/top-layer';
 import type { PopoverProps, PopoverState, PopoverContextValues, OpenPopoverEvents } from './Popover.types';
 
 // Browser closes pass their native event.
@@ -119,8 +117,7 @@ export const usePopover = (props: PopoverProps): PopoverState => {
   const surfaceId = (popoverSurface?.props as { id?: string } | undefined)?.id ?? props.id ?? generatedSurfaceId;
 
   usePrimitive(
-    popoverPrimitive,
-    surfaceId,
+    layerPrimitive,
     {
       open,
       modal,

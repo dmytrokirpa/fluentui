@@ -29,18 +29,17 @@ export const beforeHide = (surface: HTMLElement, inside = surface.contains(getAc
 
 /**
  * Browsers restore focus to what was focused before a surface was shown, which may be nothing, e.g. if it was open from
- * the start. Only moves focus that would be lost: it stays where the browser or the user put it.
+ * the start. Unless `always` is set, only moves focus that would be lost: it stays where the browser or the user put it.
  */
-export const returnFocus = (surface: HTMLElement, trigger: HTMLElement | undefined): void => {
+export const returnFocus = (surface: HTMLElement, trigger: HTMLElement | undefined, always: boolean): void => {
   const active = getActiveElement(surface);
   const isInside = surface.contains(active);
+  const isLost =
+    (focusWasInside.get(surface) ?? isInside) && (isInside || !active || active === surface.ownerDocument.body);
   const target = trigger ?? focusedBefore.get(surface);
 
-  if (
-    (focusWasInside.get(surface) ?? isInside) &&
-    (isInside || !active || active === surface.ownerDocument.body) &&
-    target?.isConnected
-  ) {
+  // A close is reported twice, by the code that closed the surface and by the browser. Only take focus once.
+  if ((isLost || (always && focusedBefore.has(surface))) && target?.isConnected) {
     target.focus();
   }
   focusWasInside.delete(surface);

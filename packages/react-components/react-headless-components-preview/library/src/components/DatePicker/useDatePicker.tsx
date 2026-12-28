@@ -531,8 +531,7 @@ export const useDatePicker = (
   useLayerOpenState(surfaceRef, {
     open,
     mode: 'manual',
-    onOpenChange: (nextOpen, { event, type }) =>
-      requestOpen(event as unknown as DatePickerEvent, nextOpen, type === 'escape' ? 'escape' : 'outsideClick'),
+    onOpenChange: (nextOpen, { event }) => requestOpen(event as unknown as DatePickerEvent, nextOpen, 'outsideClick'),
   });
 
   // Root
