@@ -36,11 +36,38 @@ const ownedAttributes = [
   'focusgroupstart',
   'aria-selected',
   'aria-expanded',
+  'aria-invalid',
   'aria-activedescendant',
   'data-active',
   'value',
   'aria-controls',
 ];
+
+/**
+ * Attributes that are lists. They are merged, so that an element can be a part of several primitives, e.g. an input of
+ * a field and a combobox.
+ */
+const listAttributes = ['data-part', 'aria-describedby'];
+
+const mergeLists = (first: unknown, second: unknown) =>
+  [...new Set(`${first ?? ''} ${second ?? ''}`.split(/\s+/))].filter(Boolean).join(' ');
+
+/** Lists among the default attributes, appended to the ones of the consumer. Keeps lists that are complete as is. */
+export const mergeListAttributes = (defaults: Attributes, consumer: Record<string, unknown>): Attributes =>
+  Object.fromEntries(
+    listAttributes.filter(name => name in defaults).map(name => [name, mergeLists(consumer[name], defaults[name])]),
+  );
+
+/** Name of the part an element is in a primitive. */
+export const getPartName = (definition: AnyPrimitive, element: HTMLElement): string | undefined =>
+  element.dataset.part
+    ?.split(/\s+/)
+    .find(token => token.startsWith(`${definition.name}-`))
+    ?.slice(definition.name.length + 1);
+
+/** Selects all parts of a primitive. */
+export const getPartsSelector = (definition: AnyPrimitive): string =>
+  `:is([data-part^='${definition.name}-'], [data-part*=' ${definition.name}-'])`;
 
 export interface RenderedPart {
   /** Attributes that consumer attributes may override. */
@@ -48,6 +75,8 @@ export interface RenderedPart {
   /** Attributes that take precedence over the consumer's. Undefined ones have to be removed. */
   owned: Attributes;
   style: Style;
+  /** Content, unless the consumer provides some. */
+  text?: string;
 }
 
 /** Computes the markup of a part. Pure, safe to call during server and concurrent rendering. */
@@ -57,11 +86,12 @@ export function renderPart<D extends AnyPrimitive>(
   ctx: RenderContext<OptionsOf<D>, StateOf<D>>,
   props: object,
 ): RenderedPart {
-  const { attrs, style } = definition.parts[part];
+  const { attrs, style, text } = definition.parts[part];
   const rendered: RenderedPart = {
     defaults: { 'data-part': `${definition.name}-${part}` },
     owned: {},
     style: style?.(ctx) ?? {},
+    text: text?.(ctx, props),
   };
 
   for (const [name, value] of Object.entries(attrs(ctx, props))) {
@@ -81,6 +111,8 @@ export interface PrimitiveInstance<D extends AnyPrimitive> {
   setOptions(options: OptionsOf<D>): void;
   /** Attaches the behavior of a part to an element. Returns a cleanup function. */
   bind(part: PartName<D>, element: HTMLElement, getProps: () => object): () => void;
+  /** To be called after a part was rendered. */
+  update(part: PartName<D>, element: HTMLElement, props: object): void;
   /** Marks the instance as being in the document, to be called after the initial parts are bound. */
   connect(): () => void;
 }
@@ -164,6 +196,7 @@ export function createInstance<D extends AnyPrimitive>(
         bound.delete(element);
       };
     },
+    update: (part, element, props) => definition.parts[part].update?.(element, ctx, props),
     connect() {
       connected = true;
       bound.forEach((part, element) => mount(element, part));

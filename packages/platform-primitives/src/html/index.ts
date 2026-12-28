@@ -1,7 +1,11 @@
 import {
   combobox,
   createInstance,
+  field,
+  getPartName,
+  getPartsSelector,
   menu,
+  radio,
   renderPart,
   tabs,
   type AnyPrimitive,
@@ -37,10 +41,20 @@ const enhancements: Enhancement[] = [
     root: 'control',
     options: control => ({
       value:
-        query(control, '[data-part="combobox-field"]')?.getAttribute('value') ??
+        query(control, '[data-part~="combobox-field"]')?.getAttribute('value') ??
         query(control, '[aria-selected="true"]')?.dataset.value,
       filter: control.dataset.filter,
       freeform: isOptionSet(control.dataset.freeform),
+    }),
+  },
+  { definition: field, root: 'container', options: container => ({ error: container.dataset.error }) },
+  {
+    definition: radio,
+    root: 'group',
+    options: group => ({
+      error: group.dataset.error,
+      value: query(group, ':checked')?.getAttribute('value') ?? '',
+      defaultValue: query(group, '[checked]')?.getAttribute('value') ?? '',
     }),
   },
 ];
@@ -48,6 +62,7 @@ const enhancements: Enhancement[] = [
 /** A tab and its panel are associated by the id of the panel. */
 const partProps = (element: HTMLElement) => ({
   value: element.dataset.value ?? element.getAttribute('aria-controls') ?? element.id,
+  match: element.dataset.match,
 });
 
 interface Group {
@@ -60,9 +75,9 @@ interface Group {
 let count = 0;
 
 function enhance({ definition, root: rootPart, options: readOptions }: Enhancement, tree: Root, signal: AbortSignal) {
-  const partSelector = `[data-part^='${definition.name}-']`;
-  const rootSelector = `[data-part='${definition.name}-${rootPart}']`;
-  const partName = (element: HTMLElement) => element.dataset.part!.slice(definition.name.length + 1);
+  const partSelector = getPartsSelector(definition);
+  const rootSelector = `[data-part~='${definition.name}-${rootPart}']`;
+  const partName = (element: HTMLElement) => getPartName(definition, element)!;
 
   const groups = new WeakMap<HTMLElement, Group>();
 
@@ -89,11 +104,11 @@ function enhance({ definition, root: rootPart, options: readOptions }: Enhanceme
     group.rendered = contexts[1];
 
     for (const element of findParts(root)) {
-      const [previous, next] = contexts.map(
-        context => renderPart(definition, partName(element), { id: '', ...context }, partProps(element)).owned,
+      const [previous, next] = contexts.map(context =>
+        renderPart(definition, partName(element), { id: '', ...context }, partProps(element)),
       );
-      for (const [name, value] of Object.entries(next)) {
-        if (value === previous[name]) {
+      for (const [name, value] of Object.entries(next.owned)) {
+        if (value === previous.owned[name]) {
           continue;
         }
         if (value === undefined) {
@@ -101,6 +116,9 @@ function enhance({ definition, root: rootPart, options: readOptions }: Enhanceme
         } else {
           element.setAttribute(name, value === true ? '' : String(value));
         }
+      }
+      if (next.text !== previous.text && element.textContent!.trim() === (previous.text ?? '')) {
+        element.textContent = next.text ?? '';
       }
     }
   };
@@ -167,8 +185,8 @@ function enhance({ definition, root: rootPart, options: readOptions }: Enhanceme
 }
 
 /**
- * Adds the behavior that HTML does not provide to the menus, tabs and comboboxes in a document or shadow root,
- * including ones that are added later. Returns a function that removes it.
+ * Adds the behavior that HTML does not provide to the menus, tabs, comboboxes and form fields in a document or shadow
+ * root, including ones that are added later. Returns a function that removes it.
  */
 export function install(root: Root): () => void {
   const controller = new AbortController();

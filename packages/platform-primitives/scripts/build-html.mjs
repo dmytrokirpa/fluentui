@@ -1,4 +1,4 @@
-// Builds the files for pages without a bundler: `platform.css`, and `platform.js` for menus, tabs and polyfills.
+// Builds the files for pages without a bundler: `platform.css`, and `platform.js` for menus, tabs, comboboxes, fields and polyfills.
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';

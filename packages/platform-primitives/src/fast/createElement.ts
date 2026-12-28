@@ -1,6 +1,9 @@
 import { AttributeConfiguration, FASTElement, nullableNumberConverter } from '@microsoft/fast-element';
 import {
   createInstance,
+  getPartName,
+  getPartsSelector,
+  mergeListAttributes,
   renderPart,
   type AnyPrimitive,
   type OptionsOf,
@@ -18,6 +21,8 @@ interface PartRecord {
   /** Names of the attributes and style properties that were set by the primitive, as opposed to the author. */
   attributes: Set<string>;
   styles: Set<string>;
+  /** Whether the author left the content to the primitive. */
+  empty: boolean;
   dispose?: () => void;
 }
 
@@ -38,7 +43,6 @@ export type PrimitiveElement<D extends AnyPrimitive> = FASTElement &
  * announced by `openchange` and `valuechange` events.
  */
 export function createElement<D extends AnyPrimitive>(definition: D): new () => PrimitiveElement<D> {
-  const prefix = `${definition.name}-`;
   const optionNames = Object.keys(definition.options);
   const eventNames = optionNames.filter(name => definition.options[name] === 'event');
   // `open` and `value` are both the initial and the current value.
@@ -65,7 +69,7 @@ export function createElement<D extends AnyPrimitive>(definition: D): new () => 
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-part', 'data-value'],
+        attributeFilter: ['data-part', 'data-value', 'data-match'],
       });
 
       this.#cleanups = [instance.subscribe(() => this.#renderParts())];
@@ -107,22 +111,27 @@ export function createElement<D extends AnyPrimitive>(definition: D): new () => 
 
     #syncParts() {
       const elements = new Set(
-        [...this.querySelectorAll<HTMLElement>(`[data-part^="${prefix}"]`)].filter(
+        [...this.querySelectorAll<HTMLElement>(getPartsSelector(definition))].filter(
           element => element.closest(this.localName) === this,
         ),
       );
 
       for (const [element, part] of this.#parts) {
-        if (!elements.has(element) || element.dataset.part !== prefix + part.name) {
+        if (!elements.has(element) || getPartName(definition, element) !== part.name) {
           part.dispose?.();
           this.#parts.delete(element);
         }
       }
 
       for (const element of elements) {
-        const name = element.dataset.part!.slice(prefix.length);
+        const name = getPartName(definition, element)!;
         if (!this.#parts.has(element) && name in definition.parts) {
-          const part: PartRecord = { name, attributes: new Set(), styles: new Set() };
+          const part: PartRecord = {
+            name,
+            attributes: new Set(),
+            styles: new Set(),
+            empty: !element.textContent!.trim(),
+          };
           this.#parts.set(element, part);
           this.#renderPart(element, part);
           part.dispose = this.#instance!.bind(name, element, () => this.#partProps(element));
@@ -133,7 +142,7 @@ export function createElement<D extends AnyPrimitive>(definition: D): new () => 
     }
 
     #partProps(element: HTMLElement) {
-      return { value: element.dataset.value };
+      return { value: element.dataset.value, match: element.dataset.match };
     }
 
     #renderParts() {
@@ -142,8 +151,14 @@ export function createElement<D extends AnyPrimitive>(definition: D): new () => 
 
     #renderPart(element: HTMLElement, part: PartRecord) {
       const context = { id: this.#id, options: this.#options(), state: this.#instance!.getState() };
-      const { defaults, owned, style } = renderPart(definition, part.name, context, this.#partProps(element));
+      const {
+        defaults,
+        owned,
+        style,
+        text: content = '',
+      } = renderPart(definition, part.name, context, this.#partProps(element));
 
+      const authored = Object.fromEntries(Array.from(element.attributes, ({ name, value }) => [name, value]));
       const next = { ...defaults, ...owned };
       for (const name of part.attributes) {
         // Attributes that no longer apply, e.g. because an option was unset.
@@ -163,6 +178,14 @@ export function createElement<D extends AnyPrimitive>(definition: D): new () => 
           }
           part.attributes.add(name);
         }
+      }
+      for (const [name, value] of Object.entries(mergeListAttributes(defaults, authored))) {
+        if (element.getAttribute(name) !== value) {
+          element.setAttribute(name, String(value));
+        }
+      }
+      if (definition.parts[part.name].text && part.empty && element.textContent !== content) {
+        element.textContent = content;
       }
       this.#renderStyle(element, part.styles, style);
     }

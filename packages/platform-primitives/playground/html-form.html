@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>html form controls</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <form>
+        <div data-part="field-container">
+          <label data-part="field-label" for="email">Email</label
+          ><input
+            id="email"
+            data-part="field-input"
+            type="email"
+            name="email"
+            required
+            aria-describedby="email-hint email-message"
+          />
+          <div id="email-hint" data-part="field-hint">We never share it</div>
+          <div id="email-message" data-part="field-message" aria-live="polite">
+            <div data-part="field-error" data-match="valueMissing" hidden>Enter your email</div>
+            <div data-part="field-error" hidden></div>
+          </div>
+        </div>
+        <div data-part="field-container">
+          <label data-part="field-label" for="comment">Comment</label
+          ><textarea
+            id="comment"
+            data-part="field-textarea"
+            name="comment"
+            aria-describedby="comment-message"
+          ></textarea>
+          <div id="comment-message" data-part="field-message" aria-live="polite"></div>
+        </div>
+        <div data-part="field-container">
+          <label data-part="field-label" for="country">Country</label
+          ><select id="country" data-part="field-select" name="country" required aria-describedby="country-message">
+            <option value="">Select</option>
+            <option value="no">Norway</option>
+            <option value="pe">Peru</option>
+          </select>
+          <div id="country-message" data-part="field-message" aria-live="polite"></div>
+        </div>
+        <div data-part="field-container">
+          <label data-part="field-label" for="city">City</label>
+          <div data-part="combobox-control">
+            <input
+              id="city"
+              type="text"
+              data-part="combobox-input field-input"
+              name="city"
+              required
+              role="combobox"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="cities"
+              aria-describedby="city-message"
+            />
+            <div id="cities-surface" data-part="combobox-surface" popover="auto">
+              <div id="cities" data-part="combobox-listbox" role="listbox" aria-label="Cities">
+                <div id="city-oslo" data-part="combobox-option" role="option" aria-selected="false" data-value="oslo">
+                  Oslo
+                </div>
+                <div id="city-lima" data-part="combobox-option" role="option" aria-selected="false" data-value="lima">
+                  Lima
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="city-message" data-part="field-message" aria-live="polite"></div>
+        </div>
+        <fieldset
+          data-part="radio-group"
+          role="radiogroup"
+          aria-labelledby="size-legend"
+          aria-required="true"
+          aria-describedby="size-hint size-message"
+        >
+          <legend id="size-legend" data-part="radio-legend">Size</legend>
+          <label data-part="radio-label"
+            ><input type="radio" id="size-small" data-part="radio-input" name="size" value="small" required />
+            Small</label
+          ><label data-part="radio-label"
+            ><input type="radio" id="size-large" data-part="radio-input" name="size" value="large" required />
+            Large</label
+          >
+          <div id="size-hint" data-part="radio-hint">Can be changed later</div>
+          <div id="size-message" data-part="radio-message" aria-live="polite">
+            <div data-part="radio-error" data-match="valueMissing" hidden>Choose a size</div>
+          </div>
+        </fieldset>
+        <fieldset data-part="radio-group" role="radiogroup" aria-labelledby="color-legend">
+          <legend id="color-legend" data-part="radio-legend">Color</legend>
+          <label data-part="radio-label"
+            ><input type="radio" id="color-red" data-part="radio-input" name="color" value="red" checked /> Red</label
+          ><label data-part="radio-label"
+            ><input type="radio" id="color-blue" data-part="radio-input" name="color" value="blue" /> Blue</label
+          >
+        </fieldset>
+        <div data-part="field-container">
+          <input
+            type="checkbox"
+            id="terms"
+            data-part="field-checkbox"
+            name="terms"
+            required
+            aria-describedby="terms-message"
+          /><label data-part="field-label" for="terms">Accept terms</label>
+          <div id="terms-message" data-part="field-message" aria-live="polite"></div>
+        </div>
+        <div data-part="field-container">
+          <input type="checkbox" role="switch" id="news" data-part="field-switch" name="news" checked /><label
+            data-part="field-label"
+            for="news"
+            >Newsletter</label
+          >
+        </div>
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">Reset</button>
+      </form>
+
+      <output>none</output>
+    </main>
+    <script type="module" src="./html/form.ts"></script>
+  </body>
+</html>

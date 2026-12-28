@@ -35,9 +35,9 @@ const serverRendering = (): Plugin => ({
       }
       const { themeCss } = await server.ssrLoadModule('/theme.ts');
       const { createStructureCss } = await server.ssrLoadModule('/../src/css/structure.ts');
-      const framework = /^\/(react|solid)\.html$/.exec(path)?.[1];
+      const [, framework, page] = /^\/(react|solid)(-form)?\.html$/.exec(path) ?? [];
       const { body, head } = framework
-        ? await server.ssrLoadModule(`/${framework}/server.tsx`).then(module => module.render())
+        ? await server.ssrLoadModule(`/${framework}/server.tsx`).then(module => module.render(page ? 'form' : 'main'))
         : { body: '', head: '' };
 
       return html

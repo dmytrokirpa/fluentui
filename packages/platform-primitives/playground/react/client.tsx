@@ -2,6 +2,7 @@ import * as React from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { ready } from '../ready';
 import { App } from './App';
+import { FormApp } from './FormApp';
 
 // `hydrateRoot` returns before the page is hydrated.
 const Hydrated = ({ children }: { children: React.ReactNode }) => {
@@ -14,9 +15,7 @@ const Hydrated = ({ children }: { children: React.ReactNode }) => {
 const root = document.getElementById('root')!;
 const page = (
   <React.StrictMode>
-    <Hydrated>
-      <App />
-    </Hydrated>
+    <Hydrated>{location.pathname.includes('-form') ? <FormApp /> : <App />}</Hydrated>
   </React.StrictMode>
 );
 

@@ -22,7 +22,7 @@ function createPositioningRules(): string[] {
         const declarations = Object.entries(style)
           .map(([property, value]) => `${property}: ${value};`)
           .join(' ');
-        const selector = `[data-part='${name}-surface']${attributeSelector('position', position)}${attributeSelector(
+        const selector = `[data-part~='${name}-surface']${attributeSelector('position', position)}${attributeSelector(
           'align',
           align,
         )}`;
@@ -43,19 +43,19 @@ export const createStructureCss = (): string =>
     // Not inherited, a nested surface has an offset of its own.
     `@property --surface-offset { syntax: '<length>'; inherits: false; initial-value: 0px; }`,
     // The same as the initial value, which WebKit does not apply within `@position-try`.
-    `:where([data-part$='-surface']) { --surface-offset: 0px; }`,
+    `:where([data-part*='-surface']) { --surface-offset: 0px; }`,
     ...createPositioningRules(),
     // Fills the space next to the anchor, but is not used if that would leave nothing to scroll in.
     `@position-try --shrink { max-height: calc(100% - var(--surface-offset)); min-height: 5rem; }`,
     // One property for the platform and the polyfill, which can only read custom properties.
-    `[data-part='tooltip-trigger'] { interest-delay: var(--interest-delay, normal); }`,
+    `[data-part~='tooltip-trigger'] { interest-delay: var(--interest-delay, normal); }`,
     // `showModal()` makes the page inert, but it can still be scrolled.
     `:root:has(dialog[data-part]:modal) { overflow: hidden; }`,
     // Surfaces with an exit transition are still displayed after they were closed.
-    `[data-part$='-surface']:not(:popover-open, [open]) { pointer-events: none; }`,
+    `[data-part*='-surface']:not(:popover-open, [open]) { pointer-events: none; }`,
     // Without JavaScript tabs can't be switched, show all panels instead. A combobox is a text field.
     `@media (scripting: none) {
-      [data-part='tabs-panel'][hidden] { display: block; }
-      [data-part='combobox-trigger'] { display: none; }
+      [data-part~='tabs-panel'][hidden] { display: block; }
+      [data-part~='combobox-trigger'] { display: none; }
     }`,
   ].join('\n');

@@ -9,16 +9,18 @@ The idea follows [UI SDK](https://ui-sdk.dev): define a primitive once, render i
 who does the work. UI SDK implements roving focus, dismissal and hover intent in JavaScript. Here **the browser owns the
 interaction and its state**, and a primitive is mostly a function from options to HTML attributes:
 
-| Behavior                                                | Provided by                                                 |
-| ------------------------------------------------------- | ----------------------------------------------------------- |
-| Opening and closing, `aria-expanded`                    | Invoker commands (`commandfor`, `command`)                  |
-| Top layer, light dismiss, Escape, focus restoration     | Popover API                                                 |
-| Modality, inert page, focus containment                 | `<dialog>`, `closedby`                                      |
-| Hover, focus and long press with delays                 | Interest invokers (`interestfor`, `interest-delay`)         |
-| Placement, flipping, RTL                                | CSS anchor positioning, with the invoker as implicit anchor |
-| Arrow keys, Home/End, a single tab stop                 | `focusgroup`                                                |
-| Tab selection, closing a menu on Tab, controlled `open` | This package, because the platform has no answer            |
-| Filtering, active option and value of a combobox        | This package. The popup itself is a popover                 |
+| Behavior                                                     | Provided by                                                 |
+| ------------------------------------------------------------ | ----------------------------------------------------------- |
+| Opening and closing, `aria-expanded`                         | Invoker commands (`commandfor`, `command`)                  |
+| Top layer, light dismiss, Escape, focus restoration          | Popover API                                                 |
+| Modality, inert page, focus containment                      | `<dialog>`, `closedby`                                      |
+| Hover, focus and long press with delays                      | Interest invokers (`interestfor`, `interest-delay`)         |
+| Placement, flipping, RTL                                     | CSS anchor positioning, with the invoker as implicit anchor |
+| Arrow keys, Home/End, a single tab stop                      | `focusgroup`                                                |
+| Tab selection, closing a menu on Tab, controlled `open`      | This package, because the platform has no answer            |
+| Filtering, active option and value of a combobox             | This package. The popup itself is a popover                 |
+| Values, keyboard, submission and validation of form controls | Native form controls, constraint validation                 |
+| Showing validation errors in the page                        | This package, browsers only have bubbles                    |
 
 This has consequences that are covered by the tests:
 
@@ -34,7 +36,7 @@ This has consequences that are covered by the tests:
 | `/core`            | The primitives: attributes, CSS declarations and the few event handlers. No framework, no DOM setup |
 | `/react`, `/solid` | Components that render the parts of a primitive                                                     |
 | `/fast`            | Custom elements that add the attributes to the native elements inside of them                       |
-| `/html`            | Event delegation for hand-written markup, only used by menus, tabs and comboboxes                   |
+| `/html`            | Event delegation for hand-written markup, only used by menus, tabs, comboboxes and fields           |
 | `/structure`       | CSS that is part of the behavior, generated from the core                                           |
 | `/fluent.css`      | Optional Fluent look, the same file for all targets                                                 |
 | `/polyfills`       | See [browser support](#browser-support)                                                             |
@@ -48,7 +50,8 @@ makes surfaces ignore clicks during an exit transition.
 
 ## Usage
 
-Included are `popover`, `dialog`, `tooltip`, `menu`, `tabs` and [`combobox`](#combobox). The React and Solid components have the same API:
+Included are `popover`, `dialog`, `tooltip`, `menu`, `tabs` and [`combobox`](#combobox),
+[`field` and `radio`](#form-controls). The React and Solid components have the same API:
 
 ```tsx
 import { Popover, PopoverTrigger, PopoverSurface, PopoverClose } from '@fluentui/platform-primitives/react'; // or /solid
@@ -82,7 +85,7 @@ shadow template of another element. `popover` and `hidden` avoid a flash of cont
 ### HTML, CSS and optional JavaScript
 
 `yarn nx run platform-primitives:build-html` writes files for pages without a bundler to `dist/html`. `platform.css`
-(2.2 kB gzipped) contains the structure, the look and the tokens it uses:
+(3.1 kB gzipped) contains the structure, the look and the tokens it uses:
 
 ```html
 <link rel="stylesheet" href="platform.css" />
@@ -106,13 +109,14 @@ shadow template of another element. `popover` and `hidden` avoid a flash of cont
 The markup is what the core would render, `playground/html.html` has an example of each primitive. Ids and all other
 attributes belong to the author. Use the events of the platform, such as `toggle`.
 
-`<script type="module" src="platform.js"></script>` (5.1 kB gzipped) is optional. There is nothing to initialize, and
+`<script type="module" src="platform.js"></script>` (6.6 kB gzipped) is optional. There is nothing to initialize, and
 content may be added at any time:
 
 |                          | CSS only                                                          | With `platform.js`                          |
 | ------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
 | Popover, dialog, tooltip | Complete                                                          | Adds polyfills where they are needed        |
 | Menu                     | Opens, closes, arrow keys. Stays open when Tab moves focus out    | Complete, arrow keys on the trigger open it |
+| Form controls            | Complete, errors are shown in a bubble                            | Errors are shown in the page                |
 | Combobox                 | A text field                                                      | Complete, fires `valuechange`               |
 | Tabs                     | Don't switch. All panels are shown if the browser has scripts off | Complete, fires `valuechange`               |
 
@@ -148,7 +152,63 @@ A text field with suggestions, for a single value:
 - Text that matches no option is reverted on blur. `freeform` accepts it as the value.
 - `ComboboxField` submits the value with a form, and `reset` restores the first one.
 - The list flips to the other side of the input, and shrinks if it fits on neither, instead of covering it.
+- Its input fires `change` when an option is selected, like a native control.
 - In plain HTML the options are `data-filter` and `data-freeform` on the control, which contains all other parts.
+
+### Form controls
+
+A `Field` connects a label, a hint and an error message with one native control: `FieldInput`, `FieldTextarea`,
+`FieldSelect`, `Checkbox` or `Switch`. A `RadioGroup` does the same for a group of native radio buttons.
+
+```tsx
+<Field error={serverError}>
+  <FieldLabel>Email</FieldLabel>
+  <FieldInput type="email" name="email" required />
+  <FieldHint>We never share it</FieldHint>
+  <FieldMessage>
+    <FieldError match="valueMissing">Enter your email</FieldError>
+    <FieldError />
+  </FieldMessage>
+</Field>
+
+<RadioGroup name="size" required>
+  <RadioFieldset>
+    <RadioLegend>Size</RadioLegend>
+    <RadioLabel><Radio value="s" /> Small</RadioLabel>
+    <RadioLabel><Radio value="l" /> Large</RadioLabel>
+    <RadioMessage />
+  </RadioFieldset>
+</RadioGroup>
+```
+
+- Values are not part of `Field`. Use what the framework offers for native controls: `defaultValue`, `checked`,
+  `onChange`, `FormData`, `ref`.
+- Constraints are the attributes of HTML, e.g. `required`, `pattern` or `maxLength`. Use `setCustomValidity` for others.
+- Errors appear when the form is submitted, or when a changed control is left, and disappear once they are corrected.
+  Submitting an invalid form focuses the first control with an error.
+- An empty `FieldMessage` or `FieldError` shows the message of the browser in the language of the user. `match` is a
+  property of [`ValidityState`](https://developer.mozilla.org/docs/Web/API/ValidityState).
+- `error` is for errors that only the application knows. It is part of the markup from the server, prevents submitting
+  the same value again, and is dismissed when the user changes it. In plain HTML it is `data-error` on the container.
+- `Checkbox` has an `indeterminate` prop. In FAST and HTML set the property of the element, HTML has no attribute for it.
+- `field-container` is optional in frameworks, but required in plain HTML to know which elements belong together.
+
+### Combining primitives
+
+An element can be a part of several primitives. `data-part` is a list like `class`, select it with `~=`:
+
+```tsx
+<Field>
+  <FieldLabel>City</FieldLabel>
+  <Combobox>
+    <ComboboxControl>
+      <FieldInput as={ComboboxInput} required /> {/* data-part="field-input combobox-input" */}
+    </ComboboxControl>
+    …
+  </Combobox>
+  <FieldMessage />
+</Field>
+```
 
 ### Defining a primitive
 
@@ -188,7 +248,7 @@ First version with support, from `@mdn/browser-compat-data` 8.1.14 (December 202
 | Interest invokers (tooltip)          | 142          | no      | no     |
 | `focusgroup` (menu, tabs)            | 150          | no      | no     |
 
-Popover, dialog and combobox work in all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari. Install
+Popover, dialog, combobox and form controls work in all current browsers. Tooltip, menu and tabs need polyfills in Firefox and Safari. Install
 `@microsoft/focusgroup-polyfill`, `interestfor` and `dialog-closedby-polyfill`, and load the ones a browser needs:
 
 ```ts
@@ -222,6 +282,9 @@ Safari itself, touch input and screen readers have not been tested with the poly
 - `interestfor` only works on buttons and links. Tooltips for other elements are not possible.
 - Closed surfaces are always in the document. That is what makes them work without JavaScript, but it adds up on pages
   with many of them, e.g. a menu per table row. Share one surface between several triggers there.
+- `checkValidity()` also shows errors and moves the focus, because browsers don't tell it apart from submitting a form.
+- There is no group of checkboxes with a shared constraint, such as "at least one". HTML has none either.
+- The list of a `<select>` can only be styled in Chromium 135 and Safari 27, other browsers show the one of the system.
 - Comboboxes have no multiple selection, groups are only visual, and long lists are not virtualized. Each change of the
   active option renders all options, which took one to two frames for 1000 of them.
 - Before hydration a combobox is a text field. What was typed until then is kept, but only matched afterwards.
@@ -231,7 +294,7 @@ Safari itself, touch input and screen readers have not been tested with the poly
 ## Development
 
 ```sh
-yarn nx run platform-primitives:start  # playground, the same page for each framework
+yarn nx run platform-primitives:start  # playground, the same pages for each framework
 yarn nx run platform-primitives:e2e
 yarn nx run platform-primitives:build-html  # files for pages without a bundler
 yarn nx run platform-primitives:type-check

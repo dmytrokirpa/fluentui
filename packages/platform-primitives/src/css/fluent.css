@@ -9,11 +9,11 @@
 }
 
 :is(
-    [data-part='button'],
-    [data-part$='-trigger'],
-    [data-part$='-close'],
-    [data-part='menu-item'],
-    [data-part='tabs-tab']
+    [data-part~='button'],
+    [data-part*='-trigger'],
+    [data-part*='-close'],
+    [data-part~='menu-item'],
+    [data-part~='tabs-tab']
   ) {
   padding: var(--spacingVerticalSNudge) var(--spacingHorizontalM);
   font-weight: var(--fontWeightSemibold);
@@ -23,34 +23,34 @@
   border-radius: var(--borderRadiusMedium);
 }
 :is(
-    [data-part='button'],
-    [data-part$='-trigger'],
-    [data-part$='-close'],
-    [data-part='menu-item'],
-    [data-part='tabs-tab']
+    [data-part~='button'],
+    [data-part*='-trigger'],
+    [data-part*='-close'],
+    [data-part~='menu-item'],
+    [data-part~='tabs-tab']
   ):hover {
   background: var(--colorNeutralBackground1Hover);
 }
 :is(
-    [data-part='button'],
-    [data-part$='-trigger'],
-    [data-part$='-close'],
-    [data-part='menu-item'],
-    [data-part='tabs-tab']
+    [data-part~='button'],
+    [data-part*='-trigger'],
+    [data-part*='-close'],
+    [data-part~='menu-item'],
+    [data-part~='tabs-tab']
   ):focus-visible {
   outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
 }
 :is(
-    [data-part='button'],
-    [data-part$='-trigger'],
-    [data-part$='-close'],
-    [data-part='menu-item'],
-    [data-part='tabs-tab']
+    [data-part~='button'],
+    [data-part*='-trigger'],
+    [data-part*='-close'],
+    [data-part~='menu-item'],
+    [data-part~='tabs-tab']
   ):disabled {
   color: var(--colorNeutralForegroundDisabled);
 }
 
-[data-part$='-surface'] {
+[data-part*='-surface'] {
   box-sizing: border-box;
   max-width: 20rem;
   padding: var(--spacingVerticalM) var(--spacingHorizontalM);
@@ -64,49 +64,49 @@
 }
 /* Without `overlay` a closing surface leaves the top layer at once, and would jump while it fades out. */
 @supports (overlay: auto) {
-  [data-part$='-surface'] {
+  [data-part*='-surface'] {
     transition: opacity var(--durationNormal), display var(--durationNormal) allow-discrete,
       overlay var(--durationNormal) allow-discrete;
   }
 }
-[data-part$='-surface']:is(:popover-open, [open]) {
+[data-part*='-surface']:is(:popover-open, [open]) {
   opacity: 1;
 }
 @starting-style {
-  [data-part$='-surface']:is(:popover-open, [open]) {
+  [data-part*='-surface']:is(:popover-open, [open]) {
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-part$='-surface'] {
+  [data-part*='-surface'] {
     transition: none;
   }
 }
 
-[data-part='dialog-surface'] {
+[data-part~='dialog-surface'] {
   max-width: 28rem;
   padding: var(--spacingVerticalXXL) var(--spacingHorizontalXXL);
   border-radius: var(--borderRadiusXLarge);
   box-shadow: var(--shadow64);
 }
-[data-part='dialog-surface']::backdrop {
+[data-part~='dialog-surface']::backdrop {
   background: var(--colorBackgroundOverlay);
 }
-[data-part='dialog-title'] {
+[data-part~='dialog-title'] {
   margin: 0;
   font-size: var(--fontSizeBase500);
   line-height: var(--lineHeightBase500);
 }
 
-[data-part='tooltip-surface'] {
+[data-part~='tooltip-surface'] {
   padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
   font-size: var(--fontSizeBase200);
 }
 
-[data-part='menu-surface'] {
+[data-part~='menu-surface'] {
   padding: var(--spacingVerticalXS);
 }
-[data-part='menu-item'] {
+[data-part~='menu-item'] {
   display: block;
   width: 100%;
   text-align: start;
@@ -114,18 +114,18 @@
   border-color: transparent;
 }
 
-[data-part='tabs-tab'] {
+[data-part~='tabs-tab'] {
   border-color: transparent;
   border-radius: 0;
 }
-[data-part='tabs-tab'][aria-selected='true'] {
+[data-part~='tabs-tab'][aria-selected='true'] {
   border-block-end: var(--strokeWidthThick) solid var(--colorCompoundBrandStroke);
 }
-[data-part='tabs-panel'] {
+[data-part~='tabs-panel'] {
   padding: var(--spacingVerticalM);
 }
 
-[data-part='combobox-control'] {
+[data-part~='combobox-control'] {
   display: inline-flex;
   color: inherit;
   background: var(--colorNeutralBackground1);
@@ -133,11 +133,11 @@
   border-block-end-color: var(--colorNeutralStrokeAccessible);
   border-radius: var(--borderRadiusMedium);
 }
-[data-part='combobox-control']:has([data-part='combobox-input']:focus) {
+[data-part~='combobox-control']:has([data-part~='combobox-input']:focus) {
   border-block-end-color: var(--colorCompoundBrandStroke);
   box-shadow: inset 0 calc(-1 * var(--strokeWidthThin)) var(--colorCompoundBrandStroke);
 }
-[data-part='combobox-input'] {
+[data-part~='combobox-input'] {
   min-width: 0;
   padding: var(--spacingVerticalSNudge) var(--spacingHorizontalM);
   color: inherit;
@@ -145,29 +145,221 @@
   border: none;
   outline: none;
 }
-[data-part='combobox-trigger'] {
+[data-part~='combobox-trigger'] {
   background: transparent;
   border-color: transparent;
 }
-[data-part='combobox-surface'] {
+[data-part~='combobox-surface'] {
   max-height: 15rem;
   padding: var(--spacingVerticalXS);
 }
-[data-part='combobox-option'],
-[data-part='combobox-empty'] {
+[data-part~='combobox-option'],
+[data-part~='combobox-empty'] {
   padding: var(--spacingVerticalSNudge) var(--spacingHorizontalS);
   border-radius: var(--borderRadiusMedium);
 }
-[data-part='combobox-option']:hover {
+[data-part~='combobox-option']:hover {
   background: var(--colorNeutralBackground1Hover);
 }
-[data-part='combobox-option'][aria-selected='true'] {
+[data-part~='combobox-option'][aria-selected='true'] {
   font-weight: var(--fontWeightSemibold);
 }
-[data-part='combobox-option'][data-active] {
+[data-part~='combobox-option'][data-active] {
   outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
 }
-[data-part='combobox-option'][aria-disabled='true'] {
+[data-part~='combobox-option'][aria-disabled='true'] {
   color: var(--colorNeutralForegroundDisabled);
   background: none;
+}
+
+/* Form controls. `=` instead of `~=`: a part of another primitive, like the input of a combobox, has its own look. */
+[data-part~='field-container'],
+[data-part~='radio-group'] {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacingVerticalXXS) var(--spacingHorizontalS);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+[data-part~='field-container']:has(> [type='checkbox']) {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+[data-part~='field-container']:has(> [type='checkbox']) > :is([data-part~='field-hint'], [data-part~='field-message']) {
+  grid-column: 2;
+}
+[data-part~='radio-legend'] {
+  padding: 0;
+}
+:is([data-part~='field-error'], [data-part~='radio-error']) {
+  font: inherit;
+}
+[data-part~='radio-label'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacingHorizontalS);
+}
+:is([data-part~='field-hint'], [data-part~='radio-hint'], [data-part~='field-message'], [data-part~='radio-message']) {
+  font-size: var(--fontSizeBase200);
+  line-height: var(--lineHeightBase200);
+  color: var(--colorNeutralForeground3);
+}
+:is([data-part~='field-message'], [data-part~='radio-message']) {
+  color: var(--colorStatusDangerForeground1);
+}
+
+:is([data-part='field-input'], [data-part='field-textarea'], [data-part='field-select']) {
+  box-sizing: border-box;
+  min-width: 13rem;
+  padding: var(--spacingVerticalSNudge) var(--spacingHorizontalM);
+  color: inherit;
+  background: var(--colorNeutralBackground1);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-block-end-color: var(--colorNeutralStrokeAccessible);
+  border-radius: var(--borderRadiusMedium);
+  outline: none;
+}
+:is([data-part='field-input'], [data-part='field-textarea'], [data-part='field-select']):focus {
+  border-block-end-color: var(--colorCompoundBrandStroke);
+  box-shadow: inset 0 calc(-1 * var(--strokeWidthThin)) var(--colorCompoundBrandStroke);
+}
+:is([data-part='field-input'], [data-part='field-textarea'], [data-part='field-select']):disabled {
+  color: var(--colorNeutralForegroundDisabled);
+  border-color: var(--colorNeutralStrokeDisabled);
+}
+:is([data-part='field-input'], [data-part='field-textarea'], [data-part='field-select'])[aria-invalid='true']:not(
+    :focus
+  ),
+[data-part~='combobox-control']:has([aria-invalid='true']:not(:focus)) {
+  border-color: var(--colorStatusDangerBorder2);
+}
+
+/* The list of a select can be styled in Chromium and Safari 27, other browsers show the one of the system. */
+@supports (appearance: base-select) {
+  [data-part~='field-select'],
+  [data-part~='field-select']::picker(select) {
+    appearance: base-select;
+  }
+  [data-part~='field-select']::picker(select) {
+    padding: var(--spacingVerticalXS);
+    color: inherit;
+    background: var(--colorNeutralBackground1);
+    border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusMedium);
+    box-shadow: var(--shadow16);
+  }
+  [data-part~='field-select'] option {
+    padding: var(--spacingVerticalSNudge) var(--spacingHorizontalS);
+    border-radius: var(--borderRadiusMedium);
+  }
+  [data-part~='field-select'] option:hover {
+    background: var(--colorNeutralBackground1Hover);
+  }
+}
+
+:is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input']) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  margin: var(--spacingVerticalSNudge) 0;
+  color: var(--colorNeutralStrokeAccessible);
+  border: var(--strokeWidthThin) solid currentColor;
+  border-radius: var(--borderRadiusSmall);
+}
+:is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input'])::before {
+  content: '';
+}
+:is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input']):focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: var(--strokeWidthThin);
+}
+:is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input']):is(
+    :checked,
+    :indeterminate
+  ) {
+  color: var(--colorCompoundBrandBackground);
+}
+:is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input']):disabled {
+  color: var(--colorNeutralStrokeDisabled);
+}
+:is([data-part~='field-checkbox'], [data-part~='field-switch'])[aria-invalid='true'],
+[data-part~='radio-group'][aria-invalid='true'] [data-part~='radio-input'] {
+  color: var(--colorStatusDangerBorder2);
+}
+[data-part~='field-checkbox']:checked {
+  background: currentColor;
+}
+[data-part~='field-checkbox']::before {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+[data-part~='field-checkbox']:checked::before {
+  background: var(--colorNeutralForegroundInverted);
+  clip-path: polygon(14% 50%, 24% 40%, 42% 58%, 76% 24%, 86% 34%, 42% 78%);
+}
+[data-part~='field-checkbox']:indeterminate {
+  background: transparent;
+}
+[data-part~='field-checkbox']:indeterminate::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+  clip-path: none;
+}
+[data-part~='radio-input'] {
+  border-radius: var(--borderRadiusCircular);
+}
+/* A radio button is `:indeterminate` as long as none of its group is checked. */
+[data-part~='radio-input']:indeterminate:not(:disabled) {
+  color: var(--colorNeutralStrokeAccessible);
+}
+[data-part~='radio-input']:checked::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: currentColor;
+  border-radius: inherit;
+}
+[data-part~='field-switch'] {
+  place-content: center start;
+  width: 2.5rem;
+  height: 1.25rem;
+  padding-inline: var(--spacingHorizontalXXS);
+  border-radius: var(--borderRadiusCircular);
+}
+[data-part~='field-switch']::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: currentColor;
+  border-radius: inherit;
+  transition: translate var(--durationNormal);
+}
+[data-part~='field-switch']:checked {
+  background: currentColor;
+}
+[data-part~='field-switch']:checked::before {
+  background: var(--colorNeutralForegroundInverted);
+  translate: 1.25rem;
+}
+[data-part~='field-switch']:checked:dir(rtl)::before {
+  translate: -1.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-part~='field-switch']::before {
+    transition: none;
+  }
+}
+/* The system draws the controls in its own colors. */
+@media (forced-colors: active) {
+  :is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input']) {
+    appearance: auto;
+  }
+  :is([data-part~='field-checkbox'], [data-part~='field-switch'], [data-part~='radio-input'])::before {
+    content: none;
+  }
 }

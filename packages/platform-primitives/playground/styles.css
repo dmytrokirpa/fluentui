@@ -16,3 +16,9 @@ main {
   align-items: start;
   gap: var(--spacingHorizontalL);
 }
+
+form:has(fieldset) {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacingVerticalM);
+}

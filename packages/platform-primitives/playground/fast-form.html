@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>fast form controls</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <form>
+        <platform-field id="email"
+          ><div data-part="field-container">
+            <label data-part="field-label">Email</label
+            ><input data-part="field-input" type="email" name="email" required />
+            <div data-part="field-hint">We never share it</div>
+            <div data-part="field-message">
+              <div data-part="field-error" data-match="valueMissing" hidden>Enter your email</div>
+              <div data-part="field-error" hidden></div>
+            </div></div
+        ></platform-field>
+        <platform-field
+          ><div data-part="field-container">
+            <label data-part="field-label">Comment</label
+            ><textarea data-part="field-textarea" name="comment"></textarea>
+            <div data-part="field-message"></div></div
+        ></platform-field>
+        <platform-field
+          ><div data-part="field-container">
+            <label data-part="field-label">Country</label
+            ><select data-part="field-select" name="country" required>
+              <option value="">Select</option>
+              <option value="no">Norway</option>
+              <option value="pe">Peru</option>
+            </select>
+            <div data-part="field-message"></div></div
+        ></platform-field>
+        <platform-field
+          ><div data-part="field-container">
+            <label data-part="field-label">City</label
+            ><platform-combobox
+              ><div data-part="combobox-control">
+                <input data-part="combobox-input field-input" name="city" required />
+              </div>
+              <div data-part="combobox-surface" popover>
+                <div data-part="combobox-listbox" aria-label="Cities">
+                  <div data-part="combobox-option" data-value="oslo">Oslo</div>
+                  <div data-part="combobox-option" data-value="lima">Lima</div>
+                </div>
+              </div></platform-combobox
+            >
+            <div data-part="field-message"></div></div
+        ></platform-field>
+        <platform-radio name="size" required
+          ><fieldset data-part="radio-group">
+            <legend data-part="radio-legend">Size</legend>
+            <label data-part="radio-label"><input data-part="radio-input" data-value="small" /> Small</label
+            ><label data-part="radio-label"><input data-part="radio-input" data-value="large" /> Large</label>
+            <div data-part="radio-hint">Can be changed later</div>
+            <div data-part="radio-message">
+              <div data-part="radio-error" data-match="valueMissing" hidden>Choose a size</div>
+            </div>
+          </fieldset></platform-radio
+        >
+        <platform-radio name="color" value="red"
+          ><fieldset data-part="radio-group">
+            <legend data-part="radio-legend">Color</legend>
+            <label data-part="radio-label"><input data-part="radio-input" data-value="red" /> Red</label
+            ><label data-part="radio-label"><input data-part="radio-input" data-value="blue" /> Blue</label>
+          </fieldset></platform-radio
+        >
+        <platform-field
+          ><div data-part="field-container">
+            <input data-part="field-checkbox" name="terms" required /><label data-part="field-label"
+              >Accept terms</label
+            >
+            <div data-part="field-message"></div></div
+        ></platform-field>
+        <platform-field
+          ><div data-part="field-container">
+            <input data-part="field-switch" name="news" checked /><label data-part="field-label">Newsletter</label>
+          </div></platform-field
+        >
+        <button data-part="button">Submit</button>
+        <button data-part="button" type="reset">Reset</button>
+      </form>
+
+      <output>none</output>
+    </main>
+    <script type="module" src="./fast/form.ts"></script>
+  </body>
+</html>

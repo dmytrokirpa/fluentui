@@ -1,4 +1,5 @@
 import { definePrimitive, partId } from './definePrimitive';
+import { onFormReset } from './form';
 import { isOpen, openableOptions, openableSurface, setOpen, updateOpen, type OpenableOptions } from './openable';
 import { positioningOptions, positioningStyle, type PositioningOptions } from './positioning';
 import type { InstanceContext, RenderContext } from './types';
@@ -142,6 +143,10 @@ function select(event: Event, ctx: ComboboxContext, value: string, text: string)
   setSurfaceOpen(ctx, false);
   if (changed) {
     ctx.options.onValueChange?.(event, { value });
+    if (event.type !== 'reset') {
+      // The browser does not report changes made by scripts. Runs after the consumer updated a controlled value.
+      input?.ownerDocument.defaultView?.setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })));
+    }
   }
 }
 
@@ -295,15 +300,9 @@ export const combobox = definePrimitive<ComboboxOptions, ComboboxState>()({
         const initialValue = ctx.state.value;
         initializeText(ctx);
 
-        const root = element.getRootNode();
-        const onReset = (event: Event) => {
-          const input = element as HTMLInputElement;
-          if (event.target === input.form && !event.defaultPrevented) {
-            select(event, ctx, initialValue, input.defaultValue);
-          }
-        };
-        root.addEventListener('reset', onReset);
-        return () => root.removeEventListener('reset', onReset);
+        return onFormReset(element, event =>
+          select(event, ctx, initialValue, (element as HTMLInputElement).defaultValue),
+        );
       },
     },
     /** Button for the mouse. The keyboard and assistive technology use the input. */

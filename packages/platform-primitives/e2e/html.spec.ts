@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { combobox, dialog, menu, popover, renderPart, tabs, tooltip, type AnyPrimitive } from '../src/core/index';
+import {
+  combobox,
+  dialog,
+  field,
+  menu,
+  popover,
+  radio,
+  renderPart,
+  tabs,
+  tooltip,
+  type AnyPrimitive,
+} from '../src/core/index';
 
 const activeElement = (page: Page) => page.locator('*:focus');
 
@@ -9,42 +20,78 @@ test.describe('html', () => {
     await page.locator('html[data-ready]').waitFor();
   });
 
-  test('the markup of the page is what the primitives render', async ({ page }) => {
-    const elements = await page.locator('main [data-part]:not([data-part="button"])').evaluateAll(parts =>
-      parts.map(element => ({
-        tag: element.localName,
-        value: element.dataset.value ?? element.getAttribute('aria-controls') ?? element.id,
-        attributes: Object.fromEntries(Array.from(element.attributes, ({ name, value }) => [name, value])),
-      })),
-    );
-    expect(elements).toHaveLength(38);
+  for (const [url, count] of [
+    ['/html.html', 38],
+    ['/html-form.html', 46],
+  ] as const) {
+    test(`the markup of ${url} is what the primitives render`, async ({ page }) => {
+      await page.goto(url);
+      const elements = await page.locator('main [data-part]:not([data-part="button"])').evaluateAll(parts =>
+        parts.map(element => ({
+          tag: element.localName,
+          props: {
+            value:
+              element.getAttribute('value') ??
+              element.dataset.value ??
+              element.getAttribute('aria-controls') ??
+              element.id,
+            match: element.dataset.match,
+          },
+          attributes: Object.fromEntries(Array.from(element.attributes, ({ name, value }) => [name, value])),
+          name: element.closest('fieldset')?.querySelector('input')?.name,
+          required: element.closest('fieldset')?.querySelector('input')?.required,
+        })),
+      );
+      expect(elements).toHaveLength(count);
 
-    for (const { tag, value, attributes } of elements) {
-      const [name, part] = attributes['data-part'].split('-');
-      const definition = ({ combobox, dialog, menu, popover, tabs, tooltip } as Record<string, AnyPrimitive>)[name];
-      const context = {
-        id: '',
-        options: { value: name === 'combobox' ? 'banana' : 'two' },
-        state: definition.state({}),
+      const definitions: Record<string, AnyPrimitive> = {
+        combobox,
+        dialog,
+        field,
+        menu,
+        popover,
+        radio,
+        tabs,
+        tooltip,
       };
-      const { defaults, owned } = renderPart(definition, part, context, { value });
+      const values: Record<string, string> = { '/html.html combobox': 'banana', tabs: 'two', radio: 'red' };
 
-      expect(tag).toBe(definition.parts[part].tag);
-      for (const [attribute, expected] of Object.entries({ ...defaults, ...owned })) {
-        const message = `${attribute} of ${name}-${part} "${value}"`;
-        if (expected === undefined) {
-          expect(attributes, message).not.toHaveProperty(attribute);
-        } else if (/^-[a-z]/.test(String(expected))) {
-          // Ids are up to the author. References have to exist.
-          if (attribute !== 'id') {
-            await expect(page.locator(`[id="${attributes[attribute]}"]`), message).toHaveCount(1);
+      for (const { tag, props, attributes, name: groupName, required } of elements) {
+        for (const token of attributes['data-part'].split(' ')) {
+          const [name, part] = token.split('-');
+          const definition = definitions[name];
+          const value = values[name] ?? values[`${url} ${name}`];
+          const options = { value, name: groupName, required };
+          const { defaults, owned } = renderPart(
+            definition,
+            part,
+            { id: '', options, state: definition.state(options) },
+            props,
+          );
+
+          expect(tag).toBe(definition.parts[part].tag);
+          for (const [attribute, expected] of Object.entries({ ...defaults, ...owned })) {
+            const message = `${attribute} of ${token} "${props.value}"`;
+            if (attribute === 'data-part') {
+              continue;
+            }
+            if (expected === undefined) {
+              expect(attributes, message).not.toHaveProperty(attribute);
+            } else if (/^-[a-z]/.test(String(expected))) {
+              // Ids are up to the author. References have to exist, descriptions are optional.
+              const ids = attribute === 'id' ? [] : attributes[attribute]?.split(' ') ?? [];
+              expect(ids.length > 0 || ['id', 'aria-describedby'].includes(attribute), message).toBe(true);
+              for (const id of ids) {
+                await expect(page.locator(`[id="${id}"]`), message).toHaveCount(1);
+              }
+            } else {
+              expect(attributes[attribute], message).toBe(expected === true ? '' : String(expected));
+            }
           }
-        } else {
-          expect(attributes[attribute], message).toBe(expected === true ? '' : String(expected));
         }
       }
-    }
-  });
+    });
+  }
 
   test('surfaces are placed like the ones with inline styles', async ({ page }) => {
     const properties = ['position-area', 'position-try-fallbacks', 'margin-block', 'margin-inline', 'inset'];
@@ -139,6 +186,35 @@ test.describe('html', () => {
     await input.press('Tab');
     await expect(input).toHaveValue('Toast');
     await expect(value).toHaveValue('Toast');
+  });
+
+  test('form fields: errors from the server and changes of radio buttons', async ({ page }) => {
+    await page.goto('/html-form.html');
+    await page.locator('html[data-ready]').waitFor();
+    await page.evaluate(() => {
+      // What a server would render.
+      const container = document.querySelector<HTMLElement>('[data-part="field-container"]:has(textarea)')!;
+      container.dataset.error = 'Too rude';
+      container.querySelector('textarea')!.setAttribute('aria-invalid', 'true');
+      container.querySelector('[data-part="field-message"]')!.textContent = 'Too rude';
+
+      const values: string[] = [];
+      document.querySelector('form')!.addEventListener('valuechange', event => {
+        values.push((event as CustomEvent).detail.value);
+        document.querySelector('output')!.textContent = values.join();
+      });
+    });
+
+    const comment = page.getByLabel('Comment');
+    await expect(comment).toHaveAccessibleDescription('Too rude');
+    await comment.pressSequentially('Hi');
+    await expect(comment).not.toHaveAttribute('aria-invalid');
+    await expect(comment).toHaveAccessibleDescription('');
+
+    await page.getByRole('radio', { name: 'Blue' }).check();
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.locator('output')).toHaveText('blue,red');
+    await expect(page.getByRole('radio', { name: 'Red' })).toBeChecked();
   });
 
   test('works with changes made by other scripts and leaves other attributes alone', async ({ page }) => {

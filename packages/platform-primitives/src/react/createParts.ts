@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { ForwardRefComponent, JSXIntrinsicElement } from '@fluentui/react-utilities';
 import {
   createInstance,
+  mergeListAttributes,
   renderPart,
   type AnyPrimitive,
   type OptionsOf,
@@ -40,7 +41,13 @@ interface ContextValue extends RenderContext<unknown, unknown> {
 }
 
 /** Attributes known to React under a different name. */
-const reactNames: Record<string, string> = { autocomplete: 'autoComplete', tabindex: 'tabIndex' };
+const reactNames: Record<string, string> = {
+  autocomplete: 'autoComplete',
+  // Attributes are the initial state, a primitive changes the property.
+  checked: 'defaultChecked',
+  for: 'htmlFor',
+  tabindex: 'tabIndex',
+};
 
 const toReactProps = (attributes: object) =>
   Object.fromEntries(Object.entries(attributes).map(([name, value]) => [reactNames[name] ?? name, value]));
@@ -124,6 +131,9 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
 
       React.useEffect(() => {
         ownPropsRef.current = ownProps;
+        if (elementRef.current) {
+          instance.update(name, elementRef.current, ownProps);
+        }
       });
       React.useEffect(() => {
         if (!elementRef.current) {
@@ -136,7 +146,9 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
 
       return React.createElement(as as string, {
         ...toReactProps(rendered.defaults),
+        ...(rendered.text !== undefined && { children: rendered.text }),
         ...rest,
+        ...mergeListAttributes(rendered.defaults, rest),
         ...toReactProps(rendered.owned),
         style: { ...toReactStyle(rendered.style), ...(style as React.CSSProperties) },
         ref: setRef,

@@ -26,15 +26,19 @@ export interface InstanceContext<Options, State> extends RenderContext<Options, 
 /* eslint-disable @typescript-eslint/no-explicit-any -- definitions are heterogeneous, `any` lets handlers narrow events and part props */
 export interface PartDefinition<Options, State> {
   /** Element rendered by default. */
-  tag: 'button' | 'div' | 'dialog' | 'h2' | 'input' | 'p';
+  tag: 'button' | 'div' | 'dialog' | 'fieldset' | 'h2' | 'input' | 'label' | 'legend' | 'p' | 'select' | 'textarea';
   /** Names of the part props consumed by `attrs`/`on`, which must not reach the DOM. */
   props?: readonly string[];
   attrs(ctx: RenderContext<Options, State>, props: any): Attributes;
   style?(ctx: RenderContext<Options, State>): Style;
+  /** Text to show if the consumer provides no content. */
+  text?(ctx: RenderContext<Options, State>, props: any): string | undefined;
   /** Listeners for behavior the platform does not provide. */
   on?: Record<string, (event: any, ctx: InstanceContext<Options, State>, props: any) => void>;
   /** Called once the element and the rest of the instance are in the document. May return a cleanup function. */
   mount?(element: HTMLElement, ctx: InstanceContext<Options, State>): void | (() => void);
+  /** Called after the part was rendered, for state that has no attribute. */
+  update?(element: HTMLElement, ctx: InstanceContext<Options, State>, props: any): void;
 }
 
 export interface PrimitiveDefinition<

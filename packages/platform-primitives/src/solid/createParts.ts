@@ -16,6 +16,7 @@ import {
 } from 'solid-js';
 import {
   createInstance,
+  mergeListAttributes,
   renderPart,
   type AnyPrimitive,
   type OptionsOf,
@@ -92,7 +93,8 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
   };
 
   const createPart = (name: string) => {
-    const { tag, props: ownPropNames = [] } = definition.parts[name];
+    const { tag, props: ownPropNames = [], text } = definition.parts[name];
+    const hasText = text !== undefined;
 
     return (props: Record<string, unknown>) => {
       const context = useContext(Context);
@@ -106,12 +108,21 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
         }
         return context.instance.bind(name, element, () => props);
       });
+      createEffect(
+        () => Object.fromEntries(ownPropNames.map(propName => [propName, props[propName]])),
+        ownProps => element && context.instance.update(name, element, ownProps),
+      );
 
       const elementProps = merge(
         () => rendered().defaults,
-        omit(props, 'as', 'ref', 'style', ...ownPropNames),
+        omit(props, 'as', 'children', 'ref', 'style', ...ownPropNames),
+        () => mergeListAttributes(rendered().defaults, props),
         () => rendered().owned,
         {
+          // Last, because `merge` reads all sources that follow. Children would be created again whenever they change.
+          get children() {
+            return props.children ?? (hasText ? rendered().text : undefined);
+          },
           get style() {
             return { ...rendered().style, ...(props.style as object) };
           },
