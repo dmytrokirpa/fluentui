@@ -75,6 +75,7 @@
       "@fluentui/global-context": ["packages/react-components/global-context/src/index.ts"],
       "@fluentui/keyboard-key": ["packages/keyboard-key/src/index.ts"],
       "@fluentui/keyboard-keys": ["packages/react-components/keyboard-keys/src/index.ts"],
+      "@fluentui/platform-primitives-core": ["packages/react-components/platform-primitives-core/src/index.ts"],
       "@fluentui/priority-overflow": ["packages/react-components/priority-overflow/src/index.ts"],
       "@fluentui/react-accordion": ["packages/react-components/react-accordion/library/src/index.ts"],
       "@fluentui/react-accordion-stories": ["packages/react-components/react-accordion/stories/src/index.ts"],
@@ -119,6 +120,9 @@
         "packages/react-components/react-datepicker-compat/stories/src/index.ts"
       ],
       "@fluentui/react-datepicker-preview": ["packages/react-components/react-datepicker-preview/library/src/index.ts"],
+      "@fluentui/react-datepicker-preview-stories": [
+        "packages/react-components/react-datepicker-preview/stories/src/index.ts"
+      ],
       "@fluentui/react-dialog": ["packages/react-components/react-dialog/library/src/index.ts"],
       "@fluentui/react-dialog-stories": ["packages/react-components/react-dialog/stories/src/index.ts"],
       "@fluentui/react-divider": ["packages/react-components/react-divider/library/src/index.ts"],
@@ -200,6 +204,9 @@
       "@fluentui/react-range-slider-preview": [
         "packages/react-components/react-range-slider-preview/library/src/index.ts"
       ],
+      "@fluentui/react-range-slider-preview-stories": [
+        "packages/react-components/react-range-slider-preview/stories/src/index.ts"
+      ],
       "@fluentui/react-rating": ["packages/react-components/react-rating/library/src/index.ts"],
       "@fluentui/react-rating-stories": ["packages/react-components/react-rating/stories/src/index.ts"],
       "@fluentui/react-search": ["packages/react-components/react-search/library/src/index.ts"],
@@ -276,13 +283,7 @@
       "@fluentui/tokens": ["packages/tokens/src/index.ts"],
       "@fluentui/visual-regression-assert": ["tools/visual-regression-assert/src/index.ts"],
       "@fluentui/visual-regression-utilities": ["tools/visual-regression-utilities/src/index.ts"],
-      "@fluentui/workspace-plugin": ["tools/workspace-plugin/src/index.ts"],
-      "@fluentui/react-datepicker-preview-stories": [
-        "packages/react-components/react-datepicker-preview/stories/src/index.ts"
-      ],
-      "@fluentui/react-range-slider-preview-stories": [
-        "packages/react-components/react-range-slider-preview/stories/src/index.ts"
-      ]
+      "@fluentui/workspace-plugin": ["tools/workspace-plugin/src/index.ts"]
     }
   }
 }

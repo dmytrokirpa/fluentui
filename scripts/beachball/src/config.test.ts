@@ -156,7 +156,10 @@ describe(`beachball configs`, () => {
 
   it(`should generate react-headless release config`, () => {
     expect(headlessConfig.scope).toEqual(
-      expect.arrayContaining(['packages/react-components/react-headless-components-preview/library']),
+      expect.arrayContaining([
+        'packages/react-components/platform-primitives-core',
+        'packages/react-components/react-headless-components-preview/library',
+      ]),
     );
 
     // Ensure only headless packages are included, not broader vNext or tools packages

@@ -2,7 +2,6 @@
   "name": "@fluentui/platform-primitives-core",
   "version": "0.0.1",
   "description": "Framework-free behavior and markup of UI primitives built on web platform features",
-  "private": true,
   "main": "lib-commonjs/index.cjs",
   "module": "lib/index.js",
   "typings": "./dist/index.d.ts",
@@ -14,6 +13,12 @@
   "license": "MIT",
   "dependencies": {
     "@swc/helpers": "^0.5.1"
+  },
+  "beachball": {
+    "disallowedChangeTypes": [
+      "major",
+      "prerelease"
+    ]
   },
   "exports": {
     ".": {

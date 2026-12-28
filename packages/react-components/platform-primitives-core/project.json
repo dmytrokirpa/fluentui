@@ -4,5 +4,5 @@
   "projectType": "library",
   "implicitDependencies": [],
   "sourceRoot": "packages/react-components/platform-primitives-core/src",
-  "tags": ["vNext", "platform:web"]
+  "tags": ["vNext", "platform:web", "react-headless"]
 }

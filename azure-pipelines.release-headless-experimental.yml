@@ -73,6 +73,7 @@ extends:
 
                 # Bumps headless packages to a x.x.x-experimental.<feature>.<date>-<hash> version and checks in change files.
                 # x.x.x is derived from @fluentui/react-headless-components-preview so it stays on its own 0.x line.
+                # @fluentui/platform-primitives-core, its dependency, is released with it and gets the same version.
               - script: |
                   FEATURE_NAME=$(validation.featureName)
                   DATE=$(date +"%Y%m%d")
@@ -82,6 +83,7 @@ extends:
 
                   echo "Target version: ${NEW_VERSION}"
 
+                  yarn nx g @fluentui/workspace-plugin:version-bump --name platform-primitives-core --explicitVersion "${NEW_VERSION}"
                   yarn nx g @fluentui/workspace-plugin:version-bump --name react-headless-components-preview --explicitVersion "${NEW_VERSION}"
                   git add .
                   git commit -m "bump experimental headless versions to ${NEW_VERSION}"
