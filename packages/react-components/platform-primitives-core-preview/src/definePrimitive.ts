@@ -180,18 +180,19 @@ export function createInstance<D extends AnyPrimitive>(
     },
     bind(part, element, getProps) {
       const { on = {} } = definition.parts[part];
-      const controller = new AbortController();
+      const partListeners = Object.entries(on).map(
+        ([type, handler]) => [type, (event: Event) => handler(event, ctx, getProps())] as const,
+      );
 
       bound.set(element, part);
-      for (const [type, handler] of Object.entries(on)) {
-        element.addEventListener(type, event => handler(event, ctx, getProps()), { signal: controller.signal });
-      }
+      partListeners.forEach(([type, listener]) => element.addEventListener(type, listener));
       if (connected) {
         mount(element, part);
       }
 
       return () => {
-        controller.abort();
+        // Not an `AbortSignal`, which makes unmounting several times slower.
+        partListeners.forEach(([type, listener]) => element.removeEventListener(type, listener));
         unmount(element);
         bound.delete(element);
       };
