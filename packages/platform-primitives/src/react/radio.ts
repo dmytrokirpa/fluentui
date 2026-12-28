@@ -1,7 +1,7 @@
 // eslint-disable-next-line @fluentui/react-components/enforce-use-client -- `createParts` is called on evaluation
 'use client';
 
-import { radio } from '../core/radio';
+import { radio } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(radio);

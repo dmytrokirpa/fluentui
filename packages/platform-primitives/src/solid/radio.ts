@@ -1,4 +1,4 @@
-import { radio } from '../core/radio';
+import { radio } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(radio);

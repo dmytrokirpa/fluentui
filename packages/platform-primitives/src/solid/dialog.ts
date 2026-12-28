@@ -1,4 +1,4 @@
-import { dialog } from '../core/dialog';
+import { dialog } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(dialog);

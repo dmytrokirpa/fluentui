@@ -1,4 +1,11 @@
-import { combobox, menu, popover, tooltip, type PositioningOptions, type Style } from '../core/index';
+import {
+  combobox,
+  menu,
+  popover,
+  tooltip,
+  type PositioningOptions,
+  type Style,
+} from '@fluentui/platform-primitives-core';
 
 const positions = [undefined, 'above', 'below', 'before', 'after'] as const;
 const alignments = [undefined, 'start', 'center', 'end'] as const;

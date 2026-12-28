@@ -1,0 +1,6 @@
+{
+  "type": "patch",
+  "comment": "chore: run Popover on the shared popover of @fluentui/platform-primitives-core",
+  "packageName": "@fluentui/react-headless-components-preview",
+  "email": "noreply@anthropic.com"
+}

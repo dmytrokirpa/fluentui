@@ -94,6 +94,24 @@ for (const framework of ['react', 'solid', 'fast', 'html']) {
       await expect(content).toBeVisible();
     });
 
+    if (framework !== 'html') {
+      test('popover: returns focus to its trigger if nothing was focused before', async ({ page }) => {
+        const content = surface(page, 'Popover content');
+        await content.evaluate((element: HTMLElement) => element.showPopover());
+        await button(page, 'Close popover').focus();
+        await page.keyboard.press('Escape');
+        await expect(content).toBeHidden();
+        await expect(button(page, 'Popover')).toBeFocused();
+
+        // Focus that the user moved elsewhere stays there.
+        await content.evaluate((element: HTMLElement) => element.showPopover());
+        await button(page, 'Close popover').focus();
+        await button(page, 'Controlled').click();
+        await expect(content).toBeHidden();
+        await expect(button(page, 'Controlled')).toBeFocused();
+      });
+    }
+
     if (framework === 'react' || framework === 'solid') {
       test('popover: controlled state can refuse to open', async ({ page }) => {
         const content = surface(page, 'Controlled content');

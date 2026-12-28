@@ -19,6 +19,7 @@ export type { CheckboxProps, FieldOptions, FieldState } from './field';
 export type { ErrorProps, ValidationOptions, ValidationState } from './form';
 export { menu } from './menu';
 export type { MenuOptions } from './menu';
+export { openableOptions, openableSurface, setOpen, updateOpen } from './openable';
 export type { OpenableOptions } from './openable';
 export { popover } from './popover';
 export type { PopoverOptions } from './popover';

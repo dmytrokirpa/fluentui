@@ -1,4 +1,4 @@
-import { combobox, dialog, field, menu, popover, radio, tabs, tooltip } from '../core/index';
+import { combobox, dialog, field, menu, popover, radio, tabs, tooltip } from '@fluentui/platform-primitives-core';
 import { createElement, defineElement } from './createElement';
 
 export { createElement, defineElement };

@@ -1,4 +1,4 @@
-import { getMissingFeatures, type PlatformFeature } from '../core/index';
+import { getMissingFeatures, type PlatformFeature } from '@fluentui/platform-primitives-core';
 import { refreshFocusgroups } from './refreshFocusgroups';
 
 /**

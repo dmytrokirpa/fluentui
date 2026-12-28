@@ -1,4 +1,4 @@
-import { combobox } from '../core/combobox';
+import { combobox } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(combobox);

@@ -14,7 +14,6 @@
   },
   "license": "MIT",
   "exports": {
-    "./core": "./src/core/index.ts",
     "./react": "./src/react/index.ts",
     "./solid": "./src/solid/index.ts",
     "./fast": "./src/fast/index.ts",
@@ -25,6 +24,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@fluentui/platform-primitives-core": "*",
     "@fluentui/react-utilities": "*"
   },
   "devDependencies": {

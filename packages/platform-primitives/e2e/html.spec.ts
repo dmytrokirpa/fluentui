@@ -10,7 +10,7 @@ import {
   tabs,
   tooltip,
   type AnyPrimitive,
-} from '../src/core/index';
+} from '@fluentui/platform-primitives-core';
 
 const activeElement = (page: Page) => page.locator('*:focus');
 

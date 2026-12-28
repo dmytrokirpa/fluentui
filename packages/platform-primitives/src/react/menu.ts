@@ -1,7 +1,7 @@
 // eslint-disable-next-line @fluentui/react-components/enforce-use-client -- `createParts` is called on evaluation
 'use client';
 
-import { menu } from '../core/menu';
+import { menu } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(menu);

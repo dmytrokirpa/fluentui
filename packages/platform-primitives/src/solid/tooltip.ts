@@ -1,4 +1,4 @@
-import { tooltip } from '../core/tooltip';
+import { tooltip } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(tooltip);

@@ -3,7 +3,9 @@
 import * as React from 'react';
 import { useControllableState, useEventCallback, useId, useTimeout } from '@fluentui/react-utilities';
 import { usePositioning, resolvePositioningShorthand } from '../../hooks';
-import { useDialogLayerOpenState, useLayerPresence } from '../../hooks/top-layer';
+import { useLayerPresence } from '../../hooks/top-layer';
+import { usePrimitive } from '../../hooks/usePrimitive';
+import { popoverPrimitive } from './popoverPrimitive';
 import type { PopoverProps, PopoverState, PopoverContextValues, OpenPopoverEvents } from './Popover.types';
 
 // Browser closes pass their native event.
@@ -89,14 +91,6 @@ export const usePopover = (props: PopoverProps): PopoverState => {
 
   const { shouldRender: shouldRenderSurface } = useLayerPresence(contentRef, { open });
 
-  useDialogLayerOpenState(contentRef, {
-    open,
-    mode: modal ? 'modal' : 'auto',
-    onOpenChange: (nextOpen, { event }) => setOpen(event, nextOpen),
-    // Back to the trigger when focus was inside as the surface started closing.
-    returnFocus: { target: triggerRef },
-  });
-
   const children = React.Children.toArray(props.children) as React.ReactElement[];
 
   if (process.env.NODE_ENV !== 'production') {
@@ -123,6 +117,19 @@ export const usePopover = (props: PopoverProps): PopoverState => {
 
   // Keep the trigger's references in sync with a consumer-provided surface id.
   const surfaceId = (popoverSurface?.props as { id?: string } | undefined)?.id ?? props.id ?? generatedSurfaceId;
+
+  usePrimitive(
+    popoverPrimitive,
+    surfaceId,
+    {
+      open,
+      modal,
+      // Back to the trigger when focus was inside as the surface started closing.
+      returnFocus: true,
+      onOpenChange: (event, data) => setOpen(event, data.open),
+    },
+    { trigger: triggerRef, surface: contentRef },
+  );
 
   return {
     open,

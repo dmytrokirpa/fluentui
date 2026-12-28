@@ -52,6 +52,10 @@ export default defineConfig({
   plugins: [solidJsx(), serverRendering()],
   resolve: {
     alias: {
+      '@fluentui/platform-primitives-core': resolve(
+        __dirname,
+        '../react-components/platform-primitives-core/src/index.ts',
+      ),
       '@fluentui/tokens': resolve(__dirname, '../tokens/src/index.ts'),
     },
   },

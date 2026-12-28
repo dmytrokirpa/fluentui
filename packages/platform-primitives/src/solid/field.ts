@@ -1,4 +1,4 @@
-import { field } from '../core/field';
+import { field } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(field);

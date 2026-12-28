@@ -20,6 +20,7 @@
   "license": "MIT",
   "dependencies": {
     "@fluentui/keyboard-keys": "^9.0.10",
+    "@fluentui/platform-primitives-core": "*",
     "@fluentui/react-accordion": "^9.12.6",
     "@fluentui/react-aria": "^9.17.17",
     "@fluentui/react-avatar": "^9.11.11",

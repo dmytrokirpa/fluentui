@@ -9,7 +9,7 @@ import {
   type OptionsOf,
   type PrimitiveInstance,
   type Style,
-} from '../core/index';
+} from '@fluentui/platform-primitives-core';
 
 const toKebabCase = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 

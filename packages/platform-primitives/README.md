@@ -31,15 +31,17 @@ This has consequences that are covered by the tests:
 
 ## Structure
 
-| Entry point        | What it is                                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `/core`            | The primitives: attributes, CSS declarations and the few event handlers. No framework, no DOM setup |
-| `/react`, `/solid` | Components that render the parts of a primitive                                                     |
-| `/fast`            | Custom elements that add the attributes to the native elements inside of them                       |
-| `/html`            | Event delegation for hand-written markup, only used by menus, tabs, comboboxes and fields           |
-| `/structure`       | CSS that is part of the behavior, generated from the core                                           |
-| `/fluent.css`      | Optional Fluent look, the same file for all targets                                                 |
-| `/polyfills`       | See [browser support](#browser-support)                                                             |
+| Entry point        | What it is                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `/react`, `/solid` | Components that render the parts of a primitive                                           |
+| `/fast`            | Custom elements that add the attributes to the native elements inside of them             |
+| `/html`            | Event delegation for hand-written markup, only used by menus, tabs, comboboxes and fields |
+| `/structure`       | CSS that is part of the behavior, generated from the core                                 |
+| `/fluent.css`      | Optional Fluent look, the same file for all targets                                       |
+| `/polyfills`       | See [browser support](#browser-support)                                                   |
+
+The primitives themselves are in `@fluentui/platform-primitives-core`: attributes, CSS declarations and the few event
+handlers, without a framework or DOM setup. `Popover` of `@fluentui/react-headless-components-preview` runs on it too.
 
 Behavior is fixed or added once, in the core, and the same tests run against every target. A rule that keeps this
 possible: the core only describes attributes, styles and handlers, it never creates elements or decides when to render.
@@ -213,7 +215,7 @@ An element can be a part of several primitives. `data-part` is a list like `clas
 ### Defining a primitive
 
 ```ts
-import { definePrimitive } from '@fluentui/platform-primitives/core';
+import { definePrimitive } from '@fluentui/platform-primitives-core';
 import { createParts } from '@fluentui/platform-primitives/react'; // or /solid, or `createElement` from /fast
 
 const toolbar = definePrimitive<{ vertical?: boolean }>()({
@@ -232,7 +234,7 @@ const { Root: Toolbar, Group: ToolbarGroup } = createParts(toolbar);
 ```
 
 `attrs` has to be pure, it runs on the server and during rendering. Parts can add listeners with `on` for what the
-platform does not cover. See `src/core/menu.ts` and `src/core/tabs.ts`.
+platform does not cover. See `menu.ts` and `tabs.ts` in the core.
 
 ## Browser support
 

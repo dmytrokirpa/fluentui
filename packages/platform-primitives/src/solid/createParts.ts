@@ -24,7 +24,7 @@ import {
   type PartPropsOf,
   type PrimitiveInstance,
   type RenderContext,
-} from '../core/index';
+} from '@fluentui/platform-primitives-core';
 
 type Tag<D extends AnyPrimitive, P extends PartName<D>> = D['parts'][P]['tag'];
 

@@ -51,7 +51,13 @@ export const App = (): JSX.Element => {
 
   return (
     <main>
-      <Popover position="below" align="start" offset={8} onOpenChange={(_, data) => setLog(`popover ${data.open}`)}>
+      <Popover
+        position="below"
+        align="start"
+        offset={8}
+        returnFocus
+        onOpenChange={(_, data) => setLog(`popover ${data.open}`)}
+      >
         <PopoverTrigger>Popover</PopoverTrigger>
         <PopoverSurface aria-label="Details">
           <p>Popover content</p>

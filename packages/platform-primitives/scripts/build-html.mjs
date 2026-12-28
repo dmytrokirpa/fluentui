@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outdir = resolve(root, 'dist/html');
-const alias = { '@fluentui/tokens': resolve(root, '../tokens/src/index.ts') };
+const alias = {
+  '@fluentui/platform-primitives-core': resolve(root, '../react-components/platform-primitives-core/src/index.ts'),
+  '@fluentui/tokens': resolve(root, '../tokens/src/index.ts'),
+};
 
 /** Evaluates TypeScript modules, the CSS is generated from the source of the primitives and tokens. */
 async function load(contents) {
@@ -31,7 +34,7 @@ const css = `
 ${createStructureCss()}
 ${fluentCss}`;
 
-const options = { outdir, bundle: true, minify: true, format: 'esm', target: 'es2022', logLevel: 'info' };
+const options = { alias, outdir, bundle: true, minify: true, format: 'esm', target: 'es2022', logLevel: 'info' };
 await Promise.all([
   // Browsers without a feature ignore it, there is nothing to transform.
   build({

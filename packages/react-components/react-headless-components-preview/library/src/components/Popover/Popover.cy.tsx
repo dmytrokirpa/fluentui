@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { mount as mountBase } from '@fluentui/scripts-cypress';
 import { Popover } from './Popover';
 import { PopoverTrigger } from './PopoverTrigger/PopoverTrigger';
@@ -97,6 +97,41 @@ describe('native surface lifecycle', () => {
       cy.get('[data-testid=outside-close]').click();
       cy.get('[data-testid=surface]').should('not.exist');
     });
+  });
+});
+
+describe('browser close', () => {
+  // The browser then reports both with a single `toggle` event, from closed to closed.
+  it('is not missed right after opening', () => {
+    const Example = () => {
+      const [open, setOpen] = React.useState(false);
+      const surfaceRef = React.useRef<HTMLDialogElement & HTMLDivElement>(null);
+      const openAndHide = () => {
+        flushSync(() => setOpen(true));
+        surfaceRef.current!.hidePopover();
+      };
+      return (
+        <>
+          <button data-testid="open-and-hide" onClick={openAndHide}>
+            Open and hide
+          </button>
+          <Popover open={open} onOpenChange={(_, data) => setOpen(data.open)}>
+            <PopoverTrigger>
+              <button data-testid="trigger">Trigger</button>
+            </PopoverTrigger>
+            <PopoverSurface ref={surfaceRef} data-testid="surface">
+              Content
+            </PopoverSurface>
+          </Popover>
+        </>
+      );
+    };
+    mount(<Example />);
+
+    cy.get('[data-testid=open-and-hide]').click();
+    cy.get('[data-testid=surface]').should('not.exist');
+    cy.get('[data-testid=trigger]').should('have.attr', 'aria-expanded', 'false').click();
+    cy.get('[data-testid=surface]').should('be.visible');
   });
 });
 
@@ -1058,5 +1093,59 @@ describe('inertTrapFocus changes while open', () => {
       .and('not.have.attr', 'popover');
     cy.get('[data-testid=trigger]').should('have.attr', 'aria-haspopup', 'dialog');
     cy.get('[data-testid=switch]').should('be.focused');
+  });
+
+  it('closes a modal surface after inertTrapFocus was turned off', () => {
+    const Example = () => {
+      const [inertTrapFocus, setInertTrapFocus] = React.useState(true);
+      return (
+        <Popover inertTrapFocus={inertTrapFocus} defaultOpen>
+          <PopoverTrigger disableButtonEnhancement>
+            <button data-testid="trigger">Trigger</button>
+          </PopoverTrigger>
+          <PopoverSurface aria-label="Surface" data-testid="surface">
+            <button data-testid="switch" onClick={() => setInertTrapFocus(false)}>
+              Switch
+            </button>
+          </PopoverSurface>
+        </Popover>
+      );
+    };
+    mount(<Example />);
+
+    cy.get('[data-testid=surface]').should('match', ':modal');
+    cy.get('[data-testid=switch]').realClick().should('be.focused').realPress('Escape');
+    cy.get('[data-testid=surface]').should('not.exist');
+    cy.get('[data-testid=trigger]').should('have.focus').realClick();
+    cy.get('[data-testid=surface]').should('match', ':popover-open').and('not.match', ':modal');
+  });
+
+  it('closes a modal surface from React after inertTrapFocus was turned off', () => {
+    const Example = () => {
+      const [inertTrapFocus, setInertTrapFocus] = React.useState(true);
+      const [open, setOpen] = React.useState(true);
+      return (
+        <Popover inertTrapFocus={inertTrapFocus} open={open} onOpenChange={(_, data) => setOpen(data.open)}>
+          <PopoverTrigger disableButtonEnhancement>
+            <button data-testid="trigger">Trigger</button>
+          </PopoverTrigger>
+          <PopoverSurface aria-label="Surface" data-testid="surface">
+            <button data-testid="switch" onClick={() => setInertTrapFocus(false)}>
+              Switch
+            </button>
+            <button data-testid="close" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </PopoverSurface>
+        </Popover>
+      );
+    };
+    mount(<Example />);
+
+    cy.get('[data-testid=surface]').should('match', ':modal');
+    cy.get('[data-testid=switch]').realClick();
+    cy.get('[data-testid=close]').realClick();
+    cy.get('[data-testid=surface]').should('not.exist');
+    cy.get('[data-testid=trigger]').should('have.focus');
   });
 });

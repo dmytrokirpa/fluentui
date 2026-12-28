@@ -10,7 +10,7 @@ import {
   tabs,
   type AnyPrimitive,
   type PrimitiveInstance,
-} from '../core/index';
+} from '@fluentui/platform-primitives-core';
 
 type Root = Document | ShadowRoot;
 

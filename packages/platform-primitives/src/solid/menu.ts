@@ -1,4 +1,4 @@
-import { menu } from '../core/menu';
+import { menu } from '@fluentui/platform-primitives-core';
 import { createParts } from './createParts';
 
 const parts = createParts(menu);
