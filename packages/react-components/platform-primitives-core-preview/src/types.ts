@@ -49,7 +49,8 @@ export interface PrimitiveDefinition<
   name: string;
   /** Runtime description of `Options`, used by adapters that have to declare them (e.g. as element attributes). */
   options: Record<keyof Options & string, OptionType>;
-  state(options: Options): State;
+  /** Creates the initial state. Omit it if the browser owns all of the state, parts are then never updated by it. */
+  state?(options: Options): State;
   parts: Parts;
   /** Called when options of a live instance change. */
   update?(ctx: InstanceContext<Options, State>, previous: Readonly<Options>): void;
@@ -57,8 +58,8 @@ export interface PrimitiveDefinition<
 
 export type AnyPrimitive = PrimitiveDefinition<any, any, Record<string, PartDefinition<any, any>>>;
 
-export type OptionsOf<D> = D extends { state(options: infer Options): unknown } ? Options : never;
-export type StateOf<D> = D extends { state(options: any): infer State } ? State : never;
+export type OptionsOf<D> = D extends { state?(options: infer Options): unknown } ? Options : never;
+export type StateOf<D> = D extends { state?(options: any): infer State } ? State : never;
 export type PartName<D extends AnyPrimitive> = keyof D['parts'] & string;
 /** Part specific props, taken from the annotation of the second parameter of `attrs`. */
 export type PartPropsOf<D extends AnyPrimitive, P extends PartName<D>> = D['parts'][P]['attrs'] extends (

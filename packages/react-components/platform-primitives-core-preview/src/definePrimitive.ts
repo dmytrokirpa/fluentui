@@ -26,7 +26,7 @@ export const partId = (ctx: { id: string }, part: string, key?: string): string 
   key === undefined ? `${ctx.id}-${part}` : `${ctx.id}-${part}-${encodeURIComponent(key)}`;
 
 /** Attributes that wire parts together or reflect state. Overriding them would silently break the primitive. */
-const ownedAttributes = [
+const ownedAttributes = new Set([
   'id',
   'popover',
   'command',
@@ -41,7 +41,10 @@ const ownedAttributes = [
   'data-active',
   'value',
   'aria-controls',
-];
+]);
+
+/** Whether an attribute of a part takes precedence over the one of the consumer. */
+export const isOwnedAttribute = (name: string): boolean => ownedAttributes.has(name);
 
 /**
  * Attributes that are lists. They are merged, so that an element can be a part of several primitives, e.g. an input of
@@ -95,7 +98,7 @@ export function renderPart<D extends AnyPrimitive>(
   };
 
   for (const [name, value] of Object.entries(attrs(ctx, props))) {
-    if (ownedAttributes.includes(name)) {
+    if (isOwnedAttribute(name)) {
       rendered.owned[name] = value;
     } else if (value !== undefined) {
       rendered.defaults[name] = value;
@@ -117,6 +120,146 @@ export interface PrimitiveInstance<D extends AnyPrimitive> {
   connect(): () => void;
 }
 
+/**
+ * Elements are nearly always in order already. Comparing siblings first matters in long lists, `compareDocumentPosition`
+ * walks through all of them.
+ */
+const compareDocumentOrder = (a: HTMLElement, b: HTMLElement) => {
+  if (a.nextElementSibling === b) {
+    return -1;
+  }
+  if (b.nextElementSibling === a) {
+    return 1;
+  }
+  // eslint-disable-next-line no-bitwise -- bit mask, 4 is Node.DOCUMENT_POSITION_FOLLOWING
+  return a.compareDocumentPosition(b) & 4 ? -1 : 1;
+};
+
+type PartProps = Parameters<AnyPrimitive['parts'][string]['attrs']>[1];
+type Handlers = NonNullable<AnyPrimitive['parts'][string]['on']>;
+
+/** Listeners of an element. A single object, because pages have many parts. */
+class PartListeners {
+  constructor(
+    private readonly handlers: Handlers,
+    private readonly element: HTMLElement,
+    private readonly ctx: Instance,
+    private readonly getProps: () => PartProps,
+  ) {
+    for (const type of Object.keys(handlers)) {
+      element.addEventListener(type, this);
+    }
+  }
+
+  public handleEvent(event: Event) {
+    this.handlers[event.type](event, this.ctx, this.getProps());
+  }
+
+  /** Not an `AbortSignal`, which makes unmounting several times slower. */
+  public remove() {
+    for (const type of Object.keys(this.handlers)) {
+      this.element.removeEventListener(type, this);
+    }
+  }
+}
+
+const noState = {};
+
+/** Also the context of event handlers. A class, so that instances share their methods. */
+class Instance
+  implements PrimitiveInstance<AnyPrimitive>, InstanceContext<OptionsOf<AnyPrimitive>, StateOf<AnyPrimitive>>
+{
+  public state: StateOf<AnyPrimitive>;
+
+  private connected = false;
+  private readonly bound = new Map<HTMLElement, string>();
+  private listeners?: Set<() => void>;
+  private cleanups?: Map<HTMLElement, () => void>;
+
+  constructor(
+    private readonly definition: AnyPrimitive,
+    public readonly id: string,
+    public options: OptionsOf<AnyPrimitive>,
+    public readonly mirrored: boolean,
+  ) {
+    this.state = definition.state ? definition.state(options) : noState;
+  }
+
+  public getState = () => this.state;
+
+  public subscribe = (listener: () => void) => {
+    const listeners = (this.listeners ??= new Set());
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+
+  public setState(next: StateOf<AnyPrimitive>) {
+    this.state = next;
+    this.listeners?.forEach(listener => listener());
+  }
+
+  public setOptions(next: OptionsOf<AnyPrimitive>) {
+    const previous = this.options;
+    this.options = next;
+    if (this.connected) {
+      this.definition.update?.(this, previous);
+    }
+  }
+
+  public elements(part: string) {
+    const elements: HTMLElement[] = [];
+    this.bound.forEach((boundPart, element) => {
+      if (boundPart === part) {
+        elements.push(element);
+      }
+    });
+    return elements.sort(compareDocumentOrder);
+  }
+
+  public bind(part: string, element: HTMLElement, getProps: () => PartProps) {
+    const { on } = this.definition.parts[part];
+    const listeners = on && new PartListeners(on, element, this, getProps);
+
+    this.bound.set(element, part);
+    if (this.connected) {
+      this._mount(element, part);
+    }
+
+    return () => {
+      listeners?.remove();
+      this._unmount(element);
+      this.bound.delete(element);
+    };
+  }
+
+  public update(part: string, element: HTMLElement, props: PartProps) {
+    this.definition.parts[part].update?.(element, this, props);
+  }
+
+  public connect() {
+    this.connected = true;
+    this.bound.forEach((part, element) => this._mount(element, part));
+    return () => {
+      this.connected = false;
+      this.bound.forEach((_part, element) => this._unmount(element));
+    };
+  }
+
+  private _mount(element: HTMLElement, part: string) {
+    const cleanup = this.definition.parts[part].mount?.(element, this);
+    if (cleanup) {
+      (this.cleanups ??= new Map()).set(element, cleanup);
+    }
+  }
+
+  private _unmount(element: HTMLElement) {
+    this.cleanups?.get(element)?.();
+    this.cleanups?.delete(element);
+  }
+}
+
 /** Creates the live counterpart of `renderPart`: state, listeners and imperative synchronization. */
 export function createInstance<D extends AnyPrimitive>(
   definition: D,
@@ -124,87 +267,10 @@ export function createInstance<D extends AnyPrimitive>(
   initialOptions: OptionsOf<D>,
   { mirrored = false }: { mirrored?: boolean } = {},
 ): PrimitiveInstance<D> {
-  type Context = InstanceContext<OptionsOf<D>, StateOf<D>>;
-
-  let options = initialOptions;
-  let state: StateOf<D> = definition.state(options);
-  let connected = false;
-  const listeners = new Set<() => void>();
-  const bound = new Map<HTMLElement, string>();
-  const cleanups = new Map<HTMLElement, () => void>();
-
-  const ctx: Context = {
+  return new Instance(
+    definition,
     id,
+    initialOptions,
     mirrored,
-    get options() {
-      return options;
-    },
-    get state() {
-      return state;
-    },
-    setState(next) {
-      state = next;
-      listeners.forEach(listener => listener());
-    },
-    elements: part =>
-      [...bound]
-        .filter(([, boundPart]) => boundPart === part)
-        .map(([element]) => element)
-        // eslint-disable-next-line no-bitwise -- bit mask, 4 is Node.DOCUMENT_POSITION_FOLLOWING
-        .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)),
-  };
-
-  const mount = (element: HTMLElement, part: string) => {
-    const cleanup = definition.parts[part].mount?.(element, ctx);
-    if (cleanup) {
-      cleanups.set(element, cleanup);
-    }
-  };
-  const unmount = (element: HTMLElement) => {
-    cleanups.get(element)?.();
-    cleanups.delete(element);
-  };
-
-  return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    setOptions(next) {
-      const previous = options;
-      options = next;
-      if (connected) {
-        definition.update?.(ctx, previous);
-      }
-    },
-    bind(part, element, getProps) {
-      const { on = {} } = definition.parts[part];
-      const partListeners = Object.entries(on).map(
-        ([type, handler]) => [type, (event: Event) => handler(event, ctx, getProps())] as const,
-      );
-
-      bound.set(element, part);
-      partListeners.forEach(([type, listener]) => element.addEventListener(type, listener));
-      if (connected) {
-        mount(element, part);
-      }
-
-      return () => {
-        // Not an `AbortSignal`, which makes unmounting several times slower.
-        partListeners.forEach(([type, listener]) => element.removeEventListener(type, listener));
-        unmount(element);
-        bound.delete(element);
-      };
-    },
-    update: (part, element, props) => definition.parts[part].update?.(element, ctx, props),
-    connect() {
-      connected = true;
-      bound.forEach((part, element) => mount(element, part));
-      return () => {
-        connected = false;
-        bound.forEach((_part, element) => unmount(element));
-      };
-    },
-  };
+  ) as PrimitiveInstance<AnyPrimitive> as PrimitiveInstance<D>;
 }

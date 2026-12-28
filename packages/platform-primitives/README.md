@@ -26,6 +26,8 @@ This has consequences that are covered by the tests:
 
 - Server-rendered popovers, dialogs, tooltips and menus **work before hydration, and without JavaScript**.
 - Opening a surface does not re-render anything. Style it with `:popover-open` and `[open]`.
+- Neither does moving through a combobox or filtering it: the React adapter writes attributes that depend on state to the
+  elements. Parts are only rendered for text, for other attributes, and if `as` is a component.
 - Adapters are thin, so all frameworks behave the same. They share one test suite and can share one stylesheet, as every
   part has a `data-part` attribute, e.g. `popover-surface`.
 

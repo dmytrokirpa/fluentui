@@ -13,7 +13,6 @@ export interface TooltipOptions extends OpenableOptions, PositioningOptions {
 export const tooltip = definePrimitive<TooltipOptions>()({
   name: 'tooltip',
   options: { ...openableOptions, ...positioningOptions, relationship: 'string', delay: 'number' },
-  state: () => ({}),
   update: updateOpen,
   parts: {
     trigger: {

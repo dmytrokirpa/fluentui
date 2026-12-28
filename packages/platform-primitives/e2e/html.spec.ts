@@ -65,7 +65,7 @@ test.describe('html', () => {
           const { defaults, owned } = renderPart(
             definition,
             part,
-            { id: '', options, state: definition.state(options) },
+            { id: '', options, state: definition.state?.(options) ?? {} },
             props,
           );
 
@@ -101,7 +101,7 @@ test.describe('html', () => {
           const { style } = renderPart(
             definition,
             'surface',
-            { id: '', options: { position, align }, state: definition.state({}) },
+            { id: '', options: { position, align }, state: definition.state?.({}) ?? {} },
             {},
           );
           const [fromStylesheet, inline] = await page.evaluate(

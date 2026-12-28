@@ -5,6 +5,7 @@ export {
   definePrimitive,
   getPartName,
   getPartsSelector,
+  isOwnedAttribute,
   mergeListAttributes,
   partId,
   renderPart,

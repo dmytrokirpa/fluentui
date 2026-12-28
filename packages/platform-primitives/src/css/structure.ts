@@ -24,7 +24,7 @@ function createPositioningRules(): string[] {
         const { '--surface-offset': _offset, ...style }: Style = parts.surface.style({
           id: '',
           options,
-          state: state({}) as never,
+          state: (state?.({}) ?? {}) as never,
         });
         const declarations = Object.entries(style)
           .map(([property, value]) => `${property}: ${value};`)

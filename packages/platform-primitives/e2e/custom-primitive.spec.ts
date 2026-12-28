@@ -7,7 +7,6 @@ import { createParts } from '../src/react/index';
 const toolbar = definePrimitive<{ vertical?: boolean }>()({
   name: 'toolbar',
   options: { vertical: 'boolean' },
-  state: () => ({}),
   parts: {
     group: {
       tag: 'div',

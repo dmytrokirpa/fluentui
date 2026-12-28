@@ -13,8 +13,10 @@ async function complete(page: Page, email: string) {
   await page.getByRole('checkbox', { name: 'Accept terms' }).check();
 }
 
-for (const framework of ['react', 'solid', 'fast', 'html']) {
-  test.describe(`${framework} form controls`, () => {
+// React and Solid pages are hydrated, unless they are rendered by the client.
+for (const variant of ['react', 'solid', 'react?client', 'solid?client', 'fast', 'html']) {
+  const [framework, query = ''] = variant.split('?');
+  test.describe(`${variant} form controls`, () => {
     const problems: string[] = [];
 
     test.beforeEach(async ({ page }) => {
@@ -25,7 +27,7 @@ for (const framework of ['react', 'solid', 'fast', 'html']) {
           problems.push(message.text());
         }
       });
-      await page.goto(`/${framework}-form.html`);
+      await page.goto(`/${framework}-form.html?${query}`);
       await page.locator('html[data-ready]').waitFor();
     });
 

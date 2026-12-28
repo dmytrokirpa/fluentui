@@ -359,6 +359,9 @@ export interface InstanceContext<Options, State> extends RenderContext<Options, 
 export const isOpen: (surface: HTMLElement) => boolean;
 
 // @public
+export const isOwnedAttribute: (name: string) => boolean;
+
+// @public
 export const isPopoverOpen: (element: Element) => boolean;
 
 // @public
@@ -445,7 +448,7 @@ export const openableSurface: {
 
 // @public (undocumented)
 export type OptionsOf<D> = D extends {
-    state(options: infer Options): unknown;
+    state?(options: infer Options): unknown;
 } ? Options : never;
 
 // @public (undocumented)
@@ -537,8 +540,7 @@ export interface PrimitiveDefinition<Options = any, State = any, Parts extends R
     options: Record<keyof Options & string, OptionType>;
     // (undocumented)
     parts: Parts;
-    // (undocumented)
-    state(options: Options): State;
+    state?(options: Options): State;
     update?(ctx: InstanceContext<Options, State>, previous: Readonly<Options>): void;
 }
 
@@ -673,7 +675,7 @@ export function setOpen(ctx: OpenableContext, open: boolean, trigger?: HTMLEleme
 
 // @public (undocumented)
 export type StateOf<D> = D extends {
-    state(options: any): infer State;
+    state?(options: any): infer State;
 } ? State : never;
 
 // @public

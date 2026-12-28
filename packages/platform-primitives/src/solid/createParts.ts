@@ -1,13 +1,16 @@
-import { dynamic, type JSX } from '@solidjs/web';
+import { dynamic, insert, isServer, setAttribute, spread, style, template, type JSX } from '@solidjs/web';
 import {
   createComponent,
   createContext,
   createEffect,
   createMemo,
+  createRenderEffect,
   createSignal,
   createUniqueId,
+  isHydrating,
   merge,
   omit,
+  onCleanup,
   onSettled,
   untrack,
   useContext,
@@ -16,9 +19,11 @@ import {
 } from 'solid-js';
 import {
   createInstance,
+  isOwnedAttribute,
   mergeListAttributes,
   renderPart,
   type AnyPrimitive,
+  type Attributes,
   type OptionsOf,
   type PartName,
   type PartPropsOf,
@@ -50,7 +55,13 @@ export type Parts<D extends AnyPrimitive> = {
 
 interface ContextValue extends RenderContext<unknown, unknown> {
   instance: PrimitiveInstance<AnyPrimitive>;
+  /** Binds the initial parts. Undefined once the root has settled. */
+  pending?: Set<() => void>;
 }
+
+type Props = Record<string, unknown>;
+
+const noNames: string[] = [];
 
 /** Creates the Solid components of a primitive: a `Root`, which renders no element, and a component per part. */
 export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
@@ -61,28 +72,35 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
     const generatedId = createUniqueId();
     const id = untrack(() => props.id) ?? generatedId;
 
-    const readOptions = () =>
-      Object.fromEntries(optionNames.map(name => [name, props[name as keyof typeof props]])) as OptionsOf<D>;
-    const options = createMemo(readOptions);
-
+    const readOptions = () => {
+      const options: Record<string, unknown> = {};
+      for (const name of optionNames) {
+        options[name] = props[name as keyof typeof props];
+      }
+      return options as OptionsOf<D>;
+    };
     const instance = createInstance(definition, id, untrack(readOptions));
-    const [state, setState] = createSignal(instance.getState(), { ownedWrite: true });
-    instance.subscribe(() => setState(() => instance.getState()));
-
-    createEffect(options, next => instance.setOptions(next));
-    // Settles after the children, all initial parts are bound at this point.
-    onSettled(() => instance.connect());
 
     const value: ContextValue = {
       id,
-      get options() {
-        return options();
-      },
-      get state() {
-        return state() as {};
-      },
+      // Without the children, which would be created by reading them.
+      options: omit(props, 'children', 'id') as {},
+      state: instance.getState() as {},
       instance,
+      pending: new Set(),
     };
+    if (definition.state) {
+      const [state, setState] = createSignal(instance.getState(), { ownedWrite: true });
+      instance.subscribe(() => setState(() => instance.getState()));
+      Object.defineProperty(value, 'state', { get: state });
+    }
+
+    createEffect(readOptions, next => instance.setOptions(next));
+    onSettled(() => {
+      value.pending!.forEach(bind => bind());
+      value.pending = undefined;
+      return instance.connect();
+    });
 
     return createComponent(Context, {
       value,
@@ -93,11 +111,85 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
   };
 
   const createPart = (name: string) => {
-    const { tag, props: ownPropNames = [], text } = definition.parts[name];
-    const hasText = text !== undefined;
+    const part = definition.parts[name];
+    const { tag, props: partPropNames = [], attrs, style: getStyle, text: getText } = part;
+    const token = `${definition.name}-${name}`;
+    // Templates can't be created on the server.
+    let createElement: (() => HTMLElement) | undefined;
+    const ownNames = new Set(['as', 'children', 'style', 'data-part', ...partPropNames]);
 
-    return (props: Record<string, unknown>) => {
-      const context = useContext(Context);
+    const updateWithProps = (props: Props, getElement: () => HTMLElement | undefined, { instance }: ContextValue) => {
+      if (part.update) {
+        createEffect(
+          () => Object.fromEntries(partPropNames.map(propName => [propName, props[propName]])),
+          partProps => {
+            const element = getElement();
+            if (element) {
+              instance.update(name, element, partProps);
+            }
+          },
+        );
+      }
+    };
+
+    /** Several times faster than rendering a dynamic element, attributes are updated by a single effect. */
+    const renderElement = (props: Props, context: ContextValue) => {
+      createElement ??= template(`<${tag}>`) as () => HTMLElement;
+      const element = createElement();
+      let attributeNames = noNames;
+
+      createRenderEffect(
+        () => {
+          const attributes: Props = attrs(context, props);
+          attributeNames = Object.keys(attributes);
+          for (const attribute of attributeNames) {
+            if (attribute in props && !isOwnedAttribute(attribute)) {
+              attributes[attribute] =
+                attribute === 'aria-describedby'
+                  ? mergeListAttributes(attributes as Attributes, props)[attribute] || undefined
+                  : props[attribute];
+            }
+          }
+          const ownPart = { 'data-part': token };
+          return Object.assign(attributes, 'data-part' in props ? mergeListAttributes(ownPart, props) : ownPart);
+        },
+        (attributes, previous: Props = {}) => {
+          for (const attribute of Object.keys(attributes)) {
+            if (attributes[attribute] !== previous[attribute]) {
+              setAttribute(element, attribute, attributes[attribute] as string);
+            }
+          }
+        },
+      );
+      createRenderEffect(
+        () => (props.style ? { ...getStyle?.(context), ...(props.style as object) } : getStyle?.(context)),
+        (next, previous) => {
+          style(element, next as {}, previous as {});
+        },
+      );
+      spread(element, props, true, propName => ownNames.has(propName) || attributeNames.includes(propName));
+      insert(element, () => (props.children ?? getText?.(context, props)) as JSX.Element);
+
+      let unbind: (() => void) | undefined;
+      const bind = () => {
+        unbind = context.instance.bind(name, element, () => props);
+      };
+      if (context.pending) {
+        context.pending.add(bind);
+      } else {
+        onSettled(bind);
+      }
+      onCleanup(() => {
+        context.pending?.delete(bind);
+        unbind?.();
+      });
+      updateWithProps(props, () => element, context);
+
+      return element as unknown as JSX.Element;
+    };
+
+    /** Used on the server, for hydration and for custom elements and components. */
+    const renderDynamic = (props: Props, context: ContextValue) => {
       let element: HTMLElement | undefined;
 
       const rendered = createMemo(() => renderPart(definition, name as PartName<D>, context as never, props));
@@ -108,20 +200,17 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
         }
         return context.instance.bind(name, element, () => props);
       });
-      createEffect(
-        () => Object.fromEntries(ownPropNames.map(propName => [propName, props[propName]])),
-        ownProps => element && context.instance.update(name, element, ownProps),
-      );
+      updateWithProps(props, () => element, context);
 
       const elementProps = merge(
         () => rendered().defaults,
-        omit(props, 'as', 'children', 'ref', 'style', ...ownPropNames),
+        omit(props, 'as', 'children', 'ref', 'style', ...partPropNames),
         () => mergeListAttributes(rendered().defaults, props),
         () => rendered().owned,
         {
           // Last, because `merge` reads all sources that follow. Children would be created again whenever they change.
           get children() {
-            return props.children ?? (hasText ? rendered().text : undefined);
+            return props.children ?? (getText ? rendered().text : undefined);
           },
           get style() {
             return { ...rendered().style, ...(props.style as object) };
@@ -131,6 +220,12 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
       );
 
       return createComponent(dynamic(() => (props.as as ValidComponent) ?? tag) as Component<object>, elementProps);
+    };
+
+    return (props: Props) => {
+      const context = useContext(Context);
+      const isDynamic = isServer || isHydrating() || untrack(() => 'as' in props);
+      return isDynamic ? renderDynamic(props, context) : renderElement(props, context);
     };
   };
 

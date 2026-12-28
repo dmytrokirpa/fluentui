@@ -1,19 +1,24 @@
 'use client';
 
 import * as React from 'react';
-import type { ForwardRefComponent, JSXIntrinsicElement } from '@fluentui/react-utilities';
+import {
+  useIsomorphicLayoutEffect,
+  type ForwardRefComponent,
+  type JSXIntrinsicElement,
+} from '@fluentui/react-utilities';
 import {
   createInstance,
+  isOwnedAttribute,
   mergeListAttributes,
-  renderPart,
   type AnyPrimitive,
+  type Attributes,
   type OptionsOf,
   type PartName,
   type PartPropsOf,
   type PrimitiveInstance,
-  type RenderContext,
   type Style,
 } from '@fluentui/platform-primitives-core-preview';
+import { isShallowEqual, PartHandle, type CommittedPart, type Props, type Snapshot } from './PartHandle';
 
 type Tag<D extends AnyPrimitive, P extends PartName<D>> = D['parts'][P]['tag'];
 
@@ -36,9 +41,30 @@ export type Parts<D extends AnyPrimitive> = {
   [P in PartName<D> as Capitalize<P>]: ForwardRefComponent<PartProps<D, P>>;
 } & Record<'Root', (props: RootProps<D>) => React.ReactElement>;
 
-interface ContextValue extends RenderContext<unknown, unknown> {
-  instance: PrimitiveInstance<AnyPrimitive>;
+/** Input of the functions that compute markup. */
+interface View {
+  id: string;
+  options: Props;
+  state: unknown;
+  /** Snapshots of the parts without props, which only depend on the view. */
+  snapshots: Record<string, Snapshot | undefined>;
 }
+
+/** Stays the same unless an option that affects markup changes. State is read by the parts. */
+interface ContextValue {
+  id: string;
+  options: Props;
+  instance: PrimitiveInstance<AnyPrimitive>;
+  view?: View;
+}
+
+const getView = (context: ContextValue): View => {
+  const state = context.instance.getState();
+  if (context.view?.state !== state) {
+    context.view = undefined;
+  }
+  return (context.view ??= { id: context.id, options: context.options, state, snapshots: {} });
+};
 
 /** Attributes known to React under a different name. */
 const reactNames: Record<string, string> = {
@@ -49,110 +75,136 @@ const reactNames: Record<string, string> = {
   tabindex: 'tabIndex',
 };
 
-const toReactProps = (attributes: object) =>
-  Object.fromEntries(Object.entries(attributes).map(([name, value]) => [reactNames[name] ?? name, value]));
+const stylePropertyNames: Record<string, string> = {};
+const toStylePropertyName = (name: string) =>
+  (stylePropertyNames[name] ??= name.startsWith('--')
+    ? name
+    : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()));
 
-const toReactStyle = (style: Style): React.CSSProperties =>
-  Object.fromEntries(
-    Object.entries(style).map(([name, value]) => [
-      name.startsWith('--') ? name : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
-      value,
-    ]),
-  );
+const toReactStyle = (style: Style): Props => {
+  const result: Props = {};
+  for (const name of Object.keys(style)) {
+    result[toStylePropertyName(name)] = style[name];
+  }
+  return result;
+};
 
-function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
-  if (typeof ref === 'function') {
-    return ref(value);
-  }
-  if (ref) {
-    (ref as React.RefObject<T | null>).current = value;
-  }
-}
+const increment = (count: number) => count + 1;
+
+const useCommit = (handle: PartHandle, part: Omit<CommittedPart, 'rerender'>) => {
+  const [, rerender] = React.useReducer(increment, 0);
+  useIsomorphicLayoutEffect(() => handle.commit({ ...part, rerender }));
+};
+const useNothing: typeof useCommit = () => undefined;
+
+const noProps: Props = {};
 
 /** Creates the React components of a primitive: a `Root`, which renders no element, and a component per part. */
 export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
   const Context = React.createContext<ContextValue | undefined>(undefined);
+  // Whether there is state never changes, so neither does the order of hooks.
+  const useCommitIfStateful = definition.state ? useCommit : useNothing;
+
+  /** Markup does not depend on event handlers, which consumers often create with every render. */
+  const hasSameMarkup = (a: Props, b: Props) => isShallowEqual(a, b, name => definition.options[name] === 'event');
+
+  const createContextValue = (id: string, options: OptionsOf<D> & Props): ContextValue => ({
+    id,
+    options,
+    instance: createInstance(definition, id, options) as PrimitiveInstance<AnyPrimitive>,
+  });
 
   const Root = ({ id: idProp, children, ...rest }: RootProps<D>) => {
-    const options = rest as OptionsOf<D>;
+    const options = rest as OptionsOf<D> & Props;
     const generatedId = React.useId();
     const id = idProp ?? generatedId;
 
-    // The options of the first render are only used to initialize the state.
-    const optionsRef = React.useRef(options);
-    const instance = React.useMemo(() => createInstance(definition, id, optionsRef.current), [id]);
-    const state = React.useSyncExternalStore(instance.subscribe, instance.getState, instance.getState);
+    const [currentContext, setContext] = React.useState(() => createContextValue(id, options));
+    let context = currentContext;
+    if (context.id !== id) {
+      context = createContextValue(id, options);
+      setContext(context);
+    } else if (!hasSameMarkup(context.options, options)) {
+      context = { id, options, instance: context.instance };
+      setContext(context);
+    }
 
-    React.useEffect(() => {
-      optionsRef.current = options;
-      instance.setOptions(options);
-    });
-    // Effects of children run first, all initial parts are bound at this point.
+    const { instance } = context;
+    React.useEffect(() => instance.setOptions(options));
+    // Refs are attached before effects run, all initial parts are bound at this point.
     React.useEffect(() => instance.connect(), [instance]);
 
-    return React.createElement(Context.Provider, { value: { id, options, state, instance } }, children);
+    return React.createElement(Context.Provider, { value: context }, children);
   };
   Root.displayName = `${definition.name}.Root`;
 
   const createPart = (name: string) => {
-    const { tag, props: ownPropNames = [] } = definition.parts[name];
+    const { tag, props: partPropNames = [], attrs, style: getStyle, text: getText } = definition.parts[name];
+    const token = `${definition.name}-${name}`;
+    const consumedProps = new Set(['as', 'style', ...partPropNames]);
 
-    const Part = React.forwardRef<HTMLElement, Record<string, unknown>>((props, ref) => {
+    const createSnapshot = (view: View, partProps: Props): Snapshot => {
+      const attributes = attrs(view as never, partProps);
+      const text = getText?.(view as never, partProps);
+      const defaults: Props = text === undefined ? { 'data-part': token } : { 'data-part': token, children: text };
+      const owned: Props = {};
+      for (const attribute of Object.keys(attributes)) {
+        const reactName = reactNames[attribute] ?? attribute;
+        if (isOwnedAttribute(attribute)) {
+          owned[reactName] = attributes[attribute];
+        } else if (attributes[attribute] !== undefined) {
+          defaults[reactName] = attributes[attribute];
+        }
+      }
+      return { attributes, defaults, owned, style: getStyle && toReactStyle(getStyle(view as never)), text };
+    };
+    const getSnapshot = (context: ContextValue, partProps: Props) => {
+      const view = getView(context);
+      return partProps === noProps
+        ? (view.snapshots[name] ??= createSnapshot(view, partProps))
+        : createSnapshot(view, partProps);
+    };
+
+    const Part = React.forwardRef<HTMLElement, Props>((props, ref) => {
       const context = React.useContext(Context);
       if (!context) {
         throw new Error(`The "${name}" part has to be rendered inside of the root of "${definition.name}".`);
       }
-
-      const { as = tag, style, ...rest } = props;
-      const ownProps: Record<string, unknown> = {};
-      for (const propName of ownPropNames) {
-        ownProps[propName] = rest[propName];
-        delete rest[propName];
-      }
-
       const { instance } = context;
-      const elementRef = React.useRef<HTMLElement | null>(null);
-      const ownPropsRef = React.useRef(ownProps);
 
-      const setRef = React.useCallback(
-        (element: HTMLElement | null) => {
-          elementRef.current = element;
-          const cleanup = assignRef(ref, element);
-          // React 19 calls returned cleanups instead of the ref with `null`, so ours has to be reset there as well.
-          return typeof cleanup === 'function'
-            ? () => {
-                elementRef.current = null;
-                cleanup();
-              }
-            : undefined;
-        },
-        [ref],
+      const partProps = partPropNames.length
+        ? Object.fromEntries(partPropNames.map(propName => [propName, props[propName]]))
+        : noProps;
+
+      const handle = React.useMemo(() => new PartHandle(instance, definition, name), [instance]);
+
+      const elementRef = React.useMemo(
+        () => (ref ? (element: HTMLElement | null) => handle.attachWith(ref, element!) : handle.attach),
+        [handle, ref],
       );
 
-      React.useEffect(() => {
-        ownPropsRef.current = ownProps;
-        if (elementRef.current) {
-          instance.update(name, elementRef.current, ownProps);
-        }
-      });
-      React.useEffect(() => {
-        if (!elementRef.current) {
-          throw new Error(`The component rendered as "${definition.name}.${name}" has to forward its ref.`);
-        }
-        return instance.bind(name, elementRef.current, () => ownPropsRef.current);
-      }, [instance, as]);
+      const readSnapshot = () => getSnapshot(context, partProps);
+      const snapshot = readSnapshot();
+      const { defaults, owned, style } = snapshot;
 
-      const rendered = renderPart(definition, name as PartName<D>, context as never, ownProps);
+      const rendered: Props = { ...defaults };
+      for (const propName of Object.keys(props)) {
+        if (!consumedProps.has(propName)) {
+          rendered[propName] = props[propName];
+        }
+      }
+      if ('data-part' in props || 'aria-describedby' in props) {
+        Object.assign(rendered, mergeListAttributes(defaults as Attributes, props));
+      }
+      Object.assign(rendered, owned);
+      rendered.style = props.style ? { ...style, ...(props.style as React.CSSProperties) } : style;
 
-      return React.createElement(as as string, {
-        ...toReactProps(rendered.defaults),
-        ...(rendered.text !== undefined && { children: rendered.text }),
-        ...rest,
-        ...mergeListAttributes(rendered.defaults, rest),
-        ...toReactProps(rendered.owned),
-        style: { ...toReactStyle(rendered.style), ...(style as React.CSSProperties) },
-        ref: setRef,
-      });
+      const as = props.as ?? tag;
+      const isElement = typeof as === 'string';
+      useCommitIfStateful(handle, { state: instance.getState(), snapshot, readSnapshot, props, rendered, isElement });
+      React.useEffect(() => handle.update(partProps));
+
+      return React.createElement(as as string, { ...rendered, ref: elementRef });
     });
     Part.displayName = `${definition.name}.${name}`;
     return Part;

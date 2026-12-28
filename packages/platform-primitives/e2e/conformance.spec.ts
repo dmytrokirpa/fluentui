@@ -20,8 +20,10 @@ async function accessibleProperties(page: Page, locator: Locator) {
   };
 }
 
-for (const framework of ['react', 'solid', 'fast', 'html']) {
-  test.describe(framework, () => {
+// React and Solid pages are hydrated, unless they are rendered by the client.
+for (const variant of ['react', 'solid', 'react?client', 'solid?client', 'fast', 'html']) {
+  const [framework, query = ''] = variant.split('?');
+  test.describe(variant, () => {
     const problems: string[] = [];
 
     test.beforeEach(async ({ page }) => {
@@ -32,7 +34,7 @@ for (const framework of ['react', 'solid', 'fast', 'html']) {
           problems.push(message.text());
         }
       });
-      await page.goto(`/${framework}.html`);
+      await page.goto(`/${framework}.html?${query}`);
       await page.locator('html[data-ready]').waitFor();
     });
 

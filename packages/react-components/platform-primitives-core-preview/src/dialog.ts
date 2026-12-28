@@ -16,7 +16,6 @@ export interface DialogOptions extends OpenableOptions {
 export const dialog = definePrimitive<DialogOptions>()({
   name: 'dialog',
   options: { ...openableOptions, dismiss: 'string' },
-  state: () => ({}),
   update: updateOpen,
   parts: {
     trigger: {

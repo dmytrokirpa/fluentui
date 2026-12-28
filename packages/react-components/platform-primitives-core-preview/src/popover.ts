@@ -11,7 +11,6 @@ export interface PopoverOptions extends OpenableOptions, PositioningOptions {
 export const popover = definePrimitive<PopoverOptions>()({
   name: 'popover',
   options: { ...openableOptions, ...positioningOptions, dismiss: 'string' },
-  state: () => ({}),
   update: updateOpen,
   parts: {
     trigger: {

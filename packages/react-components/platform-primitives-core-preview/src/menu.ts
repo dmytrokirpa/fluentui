@@ -23,7 +23,6 @@ function setAutoFocus(ctx: MenuContext, surface: HTMLElement) {
 export const menu = definePrimitive<MenuOptions>()({
   name: 'menu',
   options: { ...openableOptions, ...positioningOptions },
-  state: () => ({}),
   update: updateOpen,
   parts: {
     trigger: {
