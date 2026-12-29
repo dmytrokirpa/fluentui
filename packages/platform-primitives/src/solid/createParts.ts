@@ -1,13 +1,28 @@
-import { dynamic, insert, isServer, setAttribute, spread, style, template, type JSX } from '@solidjs/web';
+import {
+  dynamic,
+  effect,
+  escape,
+  getNextElement,
+  insert,
+  isServer,
+  runHydrationEvents,
+  scope,
+  setAttribute,
+  spread,
+  ssrElement,
+  ssrElementAttribute,
+  style,
+  template,
+  VoidElements,
+  type JSX,
+} from '@solidjs/web';
 import {
   createComponent,
   createContext,
   createEffect,
   createMemo,
-  createRenderEffect,
   createSignal,
   createUniqueId,
-  isHydrating,
   merge,
   omit,
   onCleanup,
@@ -63,6 +78,9 @@ type Props = Record<string, unknown>;
 
 const noNames: string[] = [];
 
+/** Props that can't be combined with the way elements are created by default. */
+const dynamicNames = ['as', 'innerHTML', 'innerText', 'textContent'];
+
 /** Creates the Solid components of a primitive: a `Root`, which renders no element, and a component per part. */
 export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
   const Context = createContext<ContextValue>();
@@ -115,7 +133,7 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
     const { tag, props: partPropNames = [], attrs, style: getStyle, text: getText } = part;
     const token = `${definition.name}-${name}`;
     // Templates can't be created on the server.
-    let createElement: (() => HTMLElement) | undefined;
+    let createElement: (() => Element) | undefined;
     const ownNames = new Set(['as', 'children', 'style', 'data-part', ...partPropNames]);
 
     const updateWithProps = (props: Props, getElement: () => HTMLElement | undefined, { instance }: ContextValue) => {
@@ -132,26 +150,57 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
       }
     };
 
+    /** Attributes of the primitive, merged with the ones the consumer passed under the same names. */
+    const getAttributes = (props: Props, context: ContextValue): Props => {
+      const attributes: Props = attrs(context, props);
+      for (const attribute of Object.keys(attributes)) {
+        if (attribute in props && !isOwnedAttribute(attribute)) {
+          attributes[attribute] =
+            attribute === 'aria-describedby'
+              ? mergeListAttributes(attributes as Attributes, props)[attribute] || undefined
+              : props[attribute];
+        }
+      }
+      const ownPart = { 'data-part': token };
+      return Object.assign(attributes, 'data-part' in props ? mergeListAttributes(ownPart, props) : ownPart);
+    };
+    const getStyles = (props: Props, context: ContextValue) =>
+      props.style ? { ...getStyle?.(context), ...(props.style as object) } : getStyle?.(context);
+    const getChildren = (props: Props, context: ContextValue) =>
+      (props.children ?? getText?.(context, props)) as JSX.Element;
+
+    /** What Solid compiles JSX to. `renderElement` has to create the same owners, hydration keys depend on them. */
+    const renderElementOnServer = (props: Props, context: ContextValue) => {
+      const attributes = getAttributes(props, context);
+      // Solid would render these instead of the children, whose owner is created by the client in any case.
+      const isText = (propName: string) => tag === 'textarea' && (propName === 'value' || propName === 'defaultValue');
+      const getContent = () =>
+        (tag === 'textarea' ? props.value ?? props.defaultValue : undefined) ?? getChildren(props, context);
+      const element = ssrElement(
+        tag,
+        props,
+        () => scope(() => escape(getContent() as string)),
+        true,
+        propName => ownNames.has(propName) || propName in attributes || isText(propName),
+        () =>
+          Object.keys(attributes)
+            .map(attribute => ssrElementAttribute(attribute, attributes[attribute]))
+            .join('') + ssrElementAttribute('style', getStyles(props, context)),
+      );
+      updateWithProps(props, () => undefined, context);
+      return element as unknown as JSX.Element;
+    };
+
     /** Several times faster than rendering a dynamic element, attributes are updated by a single effect. */
     const renderElement = (props: Props, context: ContextValue) => {
-      createElement ??= template(`<${tag}>`) as () => HTMLElement;
-      const element = createElement();
+      const element = getNextElement((createElement ??= template(`<${tag}>`))) as HTMLElement;
       let attributeNames = noNames;
 
-      createRenderEffect(
+      effect(
         () => {
-          const attributes: Props = attrs(context, props);
+          const attributes = getAttributes(props, context);
           attributeNames = Object.keys(attributes);
-          for (const attribute of attributeNames) {
-            if (attribute in props && !isOwnedAttribute(attribute)) {
-              attributes[attribute] =
-                attribute === 'aria-describedby'
-                  ? mergeListAttributes(attributes as Attributes, props)[attribute] || undefined
-                  : props[attribute];
-            }
-          }
-          const ownPart = { 'data-part': token };
-          return Object.assign(attributes, 'data-part' in props ? mergeListAttributes(ownPart, props) : ownPart);
+          return attributes;
         },
         (attributes, previous: Props = {}) => {
           for (const attribute of Object.keys(attributes)) {
@@ -161,14 +210,20 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
           }
         },
       );
-      createRenderEffect(
-        () => (props.style ? { ...getStyle?.(context), ...(props.style as object) } : getStyle?.(context)),
+      effect(
+        () => getStyles(props, context),
         (next, previous) => {
           style(element, next as {}, previous as {});
         },
       );
       spread(element, props, true, propName => ownNames.has(propName) || attributeNames.includes(propName));
-      insert(element, () => (props.children ?? getText?.(context, props)) as JSX.Element);
+      // The server does not create children of void elements either, which would change the keys that follow.
+      if (!VoidElements.has(tag)) {
+        insert(
+          element,
+          scope(() => getChildren(props, context)),
+        );
+      }
 
       let unbind: (() => void) | undefined;
       const bind = () => {
@@ -184,11 +239,12 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
         unbind?.();
       });
       updateWithProps(props, () => element, context);
+      runHydrationEvents();
 
       return element as unknown as JSX.Element;
     };
 
-    /** Used on the server, for hydration and for custom elements and components. */
+    /** Used for custom elements and components, and for content that is not passed as children. */
     const renderDynamic = (props: Props, context: ContextValue) => {
       let element: HTMLElement | undefined;
 
@@ -224,8 +280,10 @@ export function createParts<D extends AnyPrimitive>(definition: D): Parts<D> {
 
     return (props: Props) => {
       const context = useContext(Context);
-      const isDynamic = isServer || isHydrating() || untrack(() => 'as' in props);
-      return isDynamic ? renderDynamic(props, context) : renderElement(props, context);
+      if (untrack(() => dynamicNames.some(propName => propName in props))) {
+        return renderDynamic(props, context);
+      }
+      return isServer ? renderElementOnServer(props, context) : renderElement(props, context);
     };
   };
 

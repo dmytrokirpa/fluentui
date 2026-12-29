@@ -60,7 +60,7 @@ export const FormApp = (): React.ReactElement => {
         <Field>
           <FieldContainer>
             <FieldLabel>Comment</FieldLabel>
-            <FieldTextarea name="comment" />
+            <FieldTextarea name="comment" defaultValue="Hello" />
             <FieldMessage />
           </FieldContainer>
         </Field>

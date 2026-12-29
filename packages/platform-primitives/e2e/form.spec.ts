@@ -77,7 +77,7 @@ for (const variant of ['react', 'solid', 'react?client', 'solid?client', 'fast',
 
       await button(page, 'Submit').click();
       await expect(page.locator('output')).toHaveText(
-        'email=a%40example.com&comment=&country=no&city=Oslo&size=large&color=red&terms=on&news=on',
+        'email=a%40example.com&comment=Hello&country=no&city=Oslo&size=large&color=red&terms=on&news=on',
       );
     });
 
@@ -200,7 +200,7 @@ test.describe('without JavaScript', () => {
       await page.getByRole('checkbox', { name: 'Accept terms' }).check();
       await button(page, 'Submit').click();
       await expect(page).toHaveURL(
-        /email=a%40example.com&comment=&country=pe&city=Lima&size=small&color=red&terms=on&news=on/,
+        /email=a%40example.com&comment=Hello&country=pe&city=Lima&size=small&color=red&terms=on&news=on/,
       );
     });
   }
