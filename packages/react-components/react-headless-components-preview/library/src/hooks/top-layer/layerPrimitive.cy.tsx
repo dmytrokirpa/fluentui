@@ -1,9 +1,11 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { mount as mountBase } from '@fluentui/scripts-cypress';
 
-import { useDialogLayerOpenState } from './useDialogLayerOpenState';
+import { layerPrimitive } from './layerPrimitive';
 import { useLayerPresence } from './useLayerPresence';
-import type { ToggleEvent, TopLayerMode, TopLayerOpenChangeType } from './types';
+import { usePrimitive } from './usePrimitive';
+import type { ToggleEvent } from './types';
 import { Provider } from '../../components/Provider';
 
 const mount = (element: React.ReactElement) => mountBase(<Provider>{element}</Provider>);
@@ -43,21 +45,25 @@ const popoverOpenExitStyles = `
 type LayerProps = {
   id: string;
   open: boolean;
-  mode?: TopLayerMode;
+  mode?: 'auto' | 'manual' | 'modal';
   role?: string;
-  onClose?: (reason: TopLayerOpenChangeType) => void;
+  onClose?: (reason: string) => void;
   onOpen?: () => void;
   unmountOnClose?: boolean;
   children?: React.ReactNode;
 };
 
-const Layer = ({ id, open, mode = 'auto', role, onClose, onOpen, unmountOnClose, children }: LayerProps) => {
+const Layer = ({ mode = 'auto', open, onClose, onOpen, unmountOnClose, role, ...rest }: LayerProps) => {
   const ref = React.useRef<HTMLDivElement & HTMLDialogElement>(null);
-  useDialogLayerOpenState(ref, {
-    open,
-    mode,
-    onOpenChange: (nextOpen, { type }) => (nextOpen ? onOpen?.() : onClose?.(type)),
-  });
+  usePrimitive(
+    layerPrimitive,
+    {
+      open,
+      modal: mode === 'modal',
+      onOpenChange: (event, data) => (data.open ? onOpen?.() : onClose?.(event.type)),
+    },
+    { surface: ref },
+  );
   const { shouldRender } = useLayerPresence(ref, { open, unmountOnClose });
 
   if (!shouldRender) {
@@ -67,15 +73,13 @@ const Layer = ({ id, open, mode = 'auto', role, onClose, onOpen, unmountOnClose,
   const Element = mode === 'modal' ? 'dialog' : 'div';
   return (
     <Element
-      id={id}
       ref={ref}
       popover={mode === 'modal' ? undefined : mode}
       role={role}
       aria-label={role ? 'Layer' : undefined}
       data-open={open ? '' : undefined}
-    >
-      {children}
-    </Element>
+      {...rest}
+    />
   );
 };
 
@@ -110,7 +114,7 @@ const Example = ({ mode, role, children }: Pick<LayerProps, 'mode' | 'role' | 'c
   );
 };
 
-describe('useDialogLayerOpenState and useLayerPresence', () => {
+describe('layerPrimitive and useLayerPresence', () => {
   it('promotes the element into the top layer and reports light dismiss', () => {
     mount(<Example mode="auto" />);
 
@@ -120,17 +124,17 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
     // Light dismiss only reacts to trusted pointer events.
     cy.get('#outside').realClick();
     cy.get('#layer').should('not.exist');
-    cy.get('#reason').should('have.text', 'light-dismiss');
+    cy.get('#reason').should('have.text', 'toggle');
   });
 
-  it('reports Escape on an auto layer as light-dismiss', () => {
+  it('reports Escape on an auto layer', () => {
     mount(<Example mode="auto" />);
 
     cy.get('#open').realClick();
     cy.get('#inside').focus();
     cy.realPress('Escape');
     cy.get('#layer').should('not.exist');
-    cy.get('#reason').should('have.text', 'light-dismiss');
+    cy.get('#reason').should('have.text', 'toggle');
   });
 
   it('does not light-dismiss a manual layer', () => {
@@ -151,7 +155,7 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
 
     cy.realPress('Escape');
     cy.get('#layer').should('not.exist');
-    cy.get('#reason').should('have.text', 'escape');
+    cy.get('#reason').should('have.text', 'close');
   });
 
   it('keeps the element mounted until the exit animation finishes', () => {
@@ -355,6 +359,21 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
     cy.get('#state').should('have.text', 'open');
   });
 
+  (['auto', 'modal'] as const).forEach(mode => {
+    it(`does not throw for an open ${mode} layer outside of the document`, () => {
+      const detached = document.createElement('div');
+      mount(
+        <>
+          <output id="state">rendered</output>
+          {createPortal(<Layer id="layer" mode={mode} open />, detached)}
+        </>,
+      );
+      cy.get('#state')
+        .should('have.text', 'rendered')
+        .then(() => expect(detached.querySelector('#layer')).not.to.equal(null));
+    });
+  });
+
   it('settles when two auto layers both stay open', () => {
     let toggles = 0;
     const count = () => {
@@ -383,11 +402,11 @@ describe('useDialogLayerOpenState and useLayerPresence', () => {
       const [mode, setMode] = React.useState<'auto' | 'modal'>('auto');
       const [open, setOpen] = React.useState(true);
       const ref = React.useRef<HTMLDialogElement>(null);
-      useDialogLayerOpenState(ref, {
-        open,
-        mode,
-        onOpenChange: (_, { type }) => onClose(type),
-      });
+      usePrimitive(
+        layerPrimitive,
+        { open, modal: mode === 'modal', onOpenChange: event => onClose(event.type) },
+        { surface: ref },
+      );
       return (
         <>
           <button id="reopen" onClick={() => setOpen(true)}>

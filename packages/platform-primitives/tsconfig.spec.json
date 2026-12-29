@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["./src/polyfills/*.d.ts", "./e2e/**/*.ts", "./playground/**/*.ts", "./playground/**/*.tsx", "./*.ts"]
+}

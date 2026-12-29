@@ -1,0 +1,71 @@
+{
+  "name": "@fluentui/platform-primitives",
+  "version": "0.0.1",
+  "description": "UI primitives built on web platform features, for React, Solid, FAST and plain HTML",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "./src/html/auto.ts",
+    "*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/microsoft/fluentui"
+  },
+  "license": "MIT",
+  "exports": {
+    "./react": "./src/react/index.ts",
+    "./solid": "./src/solid/index.ts",
+    "./fast": "./src/fast/index.ts",
+    "./polyfills": "./src/polyfills/index.ts",
+    "./html": "./src/html/index.ts",
+    "./fluent.css": "./src/css/fluent.css",
+    "./structure": "./src/css/structure.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@fluentui/platform-primitives-core-preview": "*",
+    "@fluentui/react-utilities": "^9.27.1"
+  },
+  "devDependencies": {
+    "@fluentui/eslint-plugin": "*",
+    "@fluentui/tokens": "*",
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/web": "2.0.5",
+    "dialog-closedby-polyfill": "1.4.1",
+    "interestfor": "1.0.14",
+    "solid-js": "2.0.5"
+  },
+  "peerDependencies": {
+    "@microsoft/fast-element": "^3.0.0",
+    "@microsoft/focusgroup-polyfill": "^1.5.0",
+    "@solidjs/web": "^2.0.0",
+    "dialog-closedby-polyfill": "^1.4.1",
+    "interestfor": "^1.0.14",
+    "react": "^19.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@microsoft/fast-element": {
+      "optional": true
+    },
+    "@microsoft/focusgroup-polyfill": {
+      "optional": true
+    },
+    "@solidjs/web": {
+      "optional": true
+    },
+    "dialog-closedby-polyfill": {
+      "optional": true
+    },
+    "interestfor": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  }
+}

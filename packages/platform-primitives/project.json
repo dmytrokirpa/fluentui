@@ -1,0 +1,29 @@
+{
+  "name": "platform-primitives",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "implicitDependencies": [],
+  "sourceRoot": "packages/platform-primitives/src",
+  "tags": ["platform:web"],
+  "targets": {
+    "start": {
+      "command": "yarn run -T vite",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "e2e": {
+      "command": "yarn run -T playwright test",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build-html": {
+      "command": "node ./scripts/build-html.mjs",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "outputs": ["{projectRoot}/dist/html"]
+    }
+  }
+}

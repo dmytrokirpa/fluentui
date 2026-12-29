@@ -14,7 +14,7 @@ import {
 import type { ExtractSlotProps, Slot, SlotComponentType } from '@fluentui/react-utilities';
 import type { DropdownState } from './Dropdown.types';
 import { Listbox } from './Listbox';
-import { useLayerOpenState } from '../../hooks/top-layer';
+import { layerPrimitive, usePrimitive } from '../../hooks/top-layer';
 import type { ListboxProps } from './Listbox';
 
 export type UseListboxSlotState = Pick<DropdownState, 'multiselect' | 'open' | 'setOpen'>;
@@ -103,11 +103,11 @@ export function useListboxSlot(
   }
 
   // Focus stays on the trigger (`aria-activedescendant`).
-  useLayerOpenState(popoverRef, {
-    open,
-    mode: 'auto',
-    onOpenChange: (nextOpen, { event }) => setOpen(event as unknown as DropdownOpenEvents, nextOpen),
-  });
+  usePrimitive(
+    layerPrimitive,
+    { open, onOpenChange: (event, data) => setOpen(event as unknown as DropdownOpenEvents, data.open) },
+    { surface: popoverRef },
+  );
 
   return listboxSlot;
 }

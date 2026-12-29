@@ -9,7 +9,7 @@ import { slot, useEventCallback, useIsomorphicLayoutEffect, useMergedRefs } from
 import { useFluent_unstable as useFluent } from '@fluentui/react-shared-contexts';
 import { Escape } from '@fluentui/keyboard-keys';
 import { ToastContainer } from '../ToastContainer';
-import { useLayerOpenState } from '../../../hooks/top-layer';
+import { layerPrimitive, usePrimitive } from '../../../hooks/top-layer';
 
 /**
  * Create the state required to render the Toaster.
@@ -82,7 +82,7 @@ export const useToaster = (props: ToasterProps): ToasterState => {
     const positionHasToasts = toastsToRender.has(toastPosition);
 
     // Unmounted when the position has no toasts. Toasts restore focus themselves.
-    useLayerOpenState(popoverRef, { open: positionHasToasts, mode: 'manual' });
+    usePrimitive(layerPrimitive, { open: positionHasToasts }, { surface: popoverRef });
 
     return slot.optional<ExtractSlotProps<Slot<'div'>>>(positionHasToasts ? {} : null, {
       defaultProps: {

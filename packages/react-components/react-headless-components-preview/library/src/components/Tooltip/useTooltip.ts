@@ -21,7 +21,7 @@ import { KEYBORG_FOCUSIN, useIsNavigatingWithKeyboard } from '@fluentui/react-ta
 import type { OnVisibleChangeData, TooltipProps, TooltipState, TooltipTriggerProps } from './Tooltip.types';
 import { resolvePositioningShorthand, usePositioning } from '../../positioning';
 import { toDataAttributeValue } from '../../utils';
-import { useLayerEscape, useLayerOpenState, useLayerPresence } from '../../hooks/top-layer';
+import { layerPrimitive, useLayerEscape, useLayerPresence, usePrimitive } from '../../hooks/top-layer';
 
 /**
  * Create the state required to render Tooltip.
@@ -97,15 +97,18 @@ export const useTooltip = (props: TooltipProps): TooltipState => {
   state.shouldRenderTooltip = shouldRender;
 
   // Without `hint` support it acts as `manual`, so it never closes an open `auto` popover.
-  useLayerOpenState(contentRef, {
-    open: visible,
-    mode: 'hint',
-    onOpenChange: nextOpen => {
-      if (!nextOpen) {
-        setVisible(undefined, { visible: false });
-      }
+  usePrimitive(
+    layerPrimitive,
+    {
+      open: visible,
+      onOpenChange: (_event, data) => {
+        if (!data.open) {
+          setVisible(undefined, { visible: false });
+        }
+      },
     },
-  });
+    { surface: contentRef },
+  );
 
   // The content never takes focus: listen on the document, ahead of an enclosing DialogSurface.
   useLayerEscape(contentRef, {

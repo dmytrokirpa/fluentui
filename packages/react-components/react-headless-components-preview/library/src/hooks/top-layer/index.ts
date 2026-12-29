@@ -1,16 +1,5 @@
-export { useLayerOpenState } from './useLayerOpenState';
-export { useDialogLayerOpenState } from './useDialogLayerOpenState';
+export { layerPrimitive } from './layerPrimitive';
+export { usePrimitive } from './usePrimitive';
 export { useLayerPresence } from './useLayerPresence';
 export { useLayerEscape } from './useLayerEscape';
-export type {
-  PopoverMode,
-  TopLayerMode,
-  TopLayerOpenChangeData,
-  TopLayerOpenChangeType,
-  UseLayerOpenStateOptions,
-  UseDialogLayerOpenStateOptions,
-  UseLayerPresenceOptions,
-  UseLayerPresenceReturn,
-  UseLayerFocusReturnOptions,
-  UseLayerEscapeOptions,
-} from './types';
+export type { UseLayerPresenceOptions, UseLayerPresenceReturn, UseLayerEscapeOptions } from './types';
